@@ -1,0 +1,305 @@
+{
+  "relawan": [
+    {
+      "id": "RLA2508001",
+      "nik": "3275011208980001",
+      "nama": "Joy Lawa Rizky",
+      "tanggal_lahir": "1998-08-17",
+      "jenis_kelamin": "Laki-laki",
+      "alamat": "Jagakarsa, Jakarta Selatan",
+      "telepon": "081300000001",
+      "email": "relawan1@responsigap.id",
+      "username": "relawan1"
+    },
+    {
+      "id": "RLA2508002",
+      "nik": "3275011208980002",
+      "nama": "Kurni Prayogi",
+      "tanggal_lahir": "1997-05-18",
+      "jenis_kelamin": "Laki-laki",
+      "alamat": "Cikarang Barat, Kabupaten Bekasi",
+      "telepon": "081300000002",
+      "email": "relawan2@responsigap.id",
+      "username": "relawan2"
+    },
+    {
+      "id": "RLA2508003",
+      "nik": "3275011208980003",
+      "nama": "Riska Kurnia Septiani",
+      "tanggal_lahir": "1999-03-04",
+      "jenis_kelamin": "Perempuan",
+      "alamat": "Tarogong Kidul, Garut",
+      "telepon": "081300000003",
+      "email": "relawan3@responsigap.id",
+      "username": "relawan3"
+    },
+    {
+      "id": "RLA2508004",
+      "nik": "3275011208980004",
+      "nama": "Septian Ade Putra",
+      "tanggal_lahir": "1996-11-12",
+      "jenis_kelamin": "Laki-laki",
+      "alamat": "Lembang, Bandung Barat",
+      "telepon": "081300000004",
+      "email": "relawan4@responsigap.id",
+      "username": "relawan4"
+    },
+    {
+      "id": "RLA2508005",
+      "nik": "3275011208980005",
+      "nama": "Dika Putri Pratiwi",
+      "tanggal_lahir": "2000-01-11",
+      "jenis_kelamin": "Perempuan",
+      "alamat": "Cikole, Sukabumi",
+      "telepon": "081300000005",
+      "email": "relawan5@responsigap.id",
+      "username": "relawan5"
+    }
+  ],
+  "reports": [
+    {
+      "reported_at": "2025-08-18 08:34:34",
+      "source": "Web Relawan",
+      "relawan_id": "RLA2508001",
+      "sender_name": "Joy Lawa Rizky",
+      "what": "Kecelakaan sepeda motor yang menyebabkan luka ringan pada pengendara",
+      "where": "Jalan Raya Sukamaju, dekat perempatan sekolah",
+      "when": "Senin, 18 Agustus 2025 pukul 08.30 WIB",
+      "who": "Pengendara sepeda motor warga sekitar",
+      "why": "Pengendara kehilangan kendali karena jalan licin setelah hujan",
+      "how": "Korban dibawa ke klinik terdekat untuk penanganan luka ringan dan pemantauan medis"
+    },
+    {
+      "reported_at": "2025-08-19 19:20:10",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 01",
+      "what": "Pohon tumbang menutupi seluruh badan jalan",
+      "where": "Jalan Merdeka depan gerbang SD Negeri 02, Jakarta Pusat",
+      "when": "Pukul 19.10 WIB",
+      "who": "Pengendara motor dan mobil",
+      "why": "Angin kencang disertai hujan deras",
+      "how": "Kendaraan tidak bisa melintas sama sekali, belum ada petugas di lokasi"
+    },
+    {
+      "reported_at": "2025-08-20 14:15:00",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 02",
+      "what": "Pohon jatuh menimpa kandang ternak",
+      "where": "Depan rumah warga, Kedungwaringin Bekasi",
+      "when": "Sore hari",
+      "who": "3 ekor sapi milik warga",
+      "why": "Ada angin kencang karena ada dangdutan datengin mbah dukun sakti",
+      "how": "Klaim tidak konsisten, menyebar pesan berantai"
+    },
+    {
+      "reported_at": "2025-08-22 17:45:10",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 03",
+      "what": "Banjir merendam pemukiman warga",
+      "where": "Kampung Ciburial, Garut",
+      "when": "Dari pukul 17.00 WIB",
+      "who": "Warga Kampung Ciburial",
+      "why": "Hujan deras terus-menerus sejak siang",
+      "how": "Rumah warga kebanjiran setinggi pinggang, warga mengungsi ke mushola"
+    },
+    {
+      "reported_at": "2025-08-22 18:10:35",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 04",
+      "what": "Banjir meluap ke rumah warga",
+      "where": "Kampung Ciburial, Garut",
+      "when": "Sejak pukul 16.30 WIB",
+      "who": "Warga sekitar bantaran sungai",
+      "why": "Curah hujan tinggi tidak kunjung reda",
+      "how": "Air sudah setinggi pinggang orang dewasa, evakuasi menuju mushola terdekat"
+    },
+    {
+      "reported_at": "2025-08-22 20:05:32",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 05",
+      "what": "Banjir bandang melanda pemukiman",
+      "where": "Garut Kota",
+      "when": "Pukul 20.00 WIB",
+      "who": "Ratusan warga terdampak",
+      "why": "Sungai meluap akibat hujan tanpa henti sejak siang",
+      "how": "Air tiba-tiba deras masuk rumah, ratusan warga mengungsi ke masjid dan sekolah"
+    },
+    {
+      "reported_at": "2025-08-22 07:18:13",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 06",
+      "what": "Longsor menimpa rumah dan menutup akses jalan",
+      "where": "Pasir Jaya, Tasikmalaya",
+      "when": "Pukul 07.00 WIB",
+      "who": "Pemilik rumah dan warga sekitar",
+      "why": "Hujan deras semalaman",
+      "how": "Tanah ambruk menutup jalan desa, warga membersihkan material dengan alat seadanya"
+    },
+    {
+      "reported_at": "2025-08-22 10:18:29",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 07",
+      "what": "Kebakaran rumah tinggal",
+      "where": "Sukajadi, Bandung Barat",
+      "when": "Pukul 22.00 WIB",
+      "who": "Penghuni rumah dan warga sekitar",
+      "why": "Diduga korsleting listrik",
+      "how": "Api besar, warga membantu memadamkan dengan ember sambil menunggu damkar"
+    },
+    {
+      "reported_at": "2025-08-22 21:18:41",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 08",
+      "what": "Gempa bumi terasa kuat",
+      "where": "Kuningan",
+      "when": "Sekitar pukul 21.00 WIB",
+      "who": "Warga permukiman Kuningan",
+      "why": "Guncangan berpusat di wilayah Cianjur",
+      "how": "Warga berlari keluar rumah dan khawatir terjadi gempa susulan"
+    },
+    {
+      "reported_at": "2025-08-22 21:20:15",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 09",
+      "what": "Gempa bumi mengguncang rumah warga",
+      "where": "Kuningan",
+      "when": "Sekitar pukul 21.00 WIB",
+      "who": "Warga kampung setempat",
+      "why": "Getaran dari arah Cianjur",
+      "how": "Warga masih berkumpul di lapangan terbuka takut ada gempa susulan"
+    },
+    {
+      "reported_at": "2025-08-22 14:18:51",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 10",
+      "what": "Banjir bandang merendam puluhan rumah",
+      "where": "Ciamis, sekitar Sungai Cileueur",
+      "when": "Pukul 14.00 WIB",
+      "who": "Penduduk sekitar sungai",
+      "why": "Debit air deras dari Sungai Cileueur",
+      "how": "Puluhan rumah tergenang, anak-anak diungsikan ke balai desa"
+    },
+    {
+      "reported_at": "2025-08-22 06:19:05",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 11",
+      "what": "Longsor menutup jalan utama",
+      "where": "Cililin, Bandung Barat",
+      "when": "Pukul 06.00 WIB",
+      "who": "Pengendara dan warga setempat",
+      "why": "Hujan deras sejak dini hari",
+      "how": "Jalan utama tertutup tanah dan batu, motor tidak bisa lewat"
+    },
+    {
+      "reported_at": "2025-08-22 16:19:15",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 12",
+      "what": "Kebakaran gudang industri",
+      "where": "Cikarang Barat, Kabupaten Bekasi",
+      "when": "Pukul 16.00 WIB",
+      "who": "Pegawai gudang dan warga sekitar",
+      "why": "Terdengar suara ledakan sebelum api membesar",
+      "how": "Api besar terlihat dari jauh, pegawai dievakuasi dan warga memanggil damkar"
+    },
+    {
+      "reported_at": "2025-08-22 15:19:41",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 13",
+      "what": "Longsor memutus akses jalan kabupaten",
+      "where": "Majalengka, ruas jalan kabupaten",
+      "when": "Pukul 15.00 WIB",
+      "who": "Warga yang tinggal di bawah tebing",
+      "why": "Tebing labil akibat curah hujan tinggi",
+      "how": "Jalan kabupaten putus total, mobil tidak bisa melintas, warga dievakuasi"
+    },
+    {
+      "reported_at": "2025-08-22 15:24:00",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 14",
+      "what": "Longsor besar menutup jalan kabupaten",
+      "where": "Majalengka, jalan kabupaten",
+      "when": "Sore pukul 15.00 WIB",
+      "who": "Warga sekitar lereng tebing",
+      "why": "Hujan deras mengguyur wilayah tebing",
+      "how": "Akses kendaraan terputus total dan dikhawatirkan terjadi longsor susulan"
+    },
+    {
+      "reported_at": "2025-08-23 11:19:56",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 15",
+      "what": "Gempa keras menyebabkan atap rumah retak",
+      "where": "Sukabumi",
+      "when": "Sekitar pukul 11.00 WIB",
+      "who": "Warga Sukabumi",
+      "why": "Sumber gempa dari laut selatan",
+      "how": "Warga berlari ke lapangan dan takut masuk kembali ke dalam rumah"
+    },
+    {
+      "reported_at": "2025-08-23 11:25:23",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 16",
+      "what": "Gempa kuat membuat dinding dan atap rumah retak",
+      "where": "Sukabumi",
+      "when": "Siang pukul 11.00 WIB",
+      "who": "Warga pemukiman Sukabumi",
+      "why": "Gempa tektonik laut selatan",
+      "how": "Warga bertahan di luar rumah untuk mengantisipasi gempa susulan"
+    },
+    {
+      "reported_at": "2025-09-02 15:14:20",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 17",
+      "what": "Gempa susulan terasa kuat, atap rumah retak",
+      "where": "Sukabumi",
+      "when": "Siang hari",
+      "who": "Warga Sukabumi",
+      "why": "Aktivitas gempa dari laut selatan",
+      "how": "Warga meminta pemeriksaan struktur bangunan terdampak"
+    },
+    {
+      "reported_at": "2025-09-02 16:42:51",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 18",
+      "what": "Listrik padam berkepanjangan",
+      "where": "Cilangkap, Jakarta Timur",
+      "when": "Sejak pukul 00.00 WIB semalam",
+      "who": "Warga wilayah Cilangkap",
+      "why": "Hujan deras semalaman mengganggu jaringan distribusi",
+      "how": "Listrik belum menyala kembali hingga sore, sebagian warga kesulitan air bersih"
+    },
+    {
+      "reported_at": "2025-09-03 09:15:00",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 19",
+      "what": "Jalan berlubang dan aspal rusak parah",
+      "where": "Jalan Kartini, Depok",
+      "when": "Sudah berlangsung 3 hari terakhir",
+      "who": "Pengendara roda dua dan angkutan umum",
+      "why": "Drainase tersumbat dan dilewati kendaraan berat",
+      "how": "Lubang cukup dalam tergenang air sehingga rawan menyebabkan pengendara terjatuh"
+    },
+    {
+      "reported_at": "2025-09-03 10:05:00",
+      "source": "WhatsApp",
+      "sender_name": "Warga Pelapor 20",
+      "what": "Aspal rusak berat dan jalan berlubang",
+      "where": "Depan pertokoan Jalan Kartini, Depok",
+      "when": "Pagi ini",
+      "who": "Pengguna Jalan Kartini",
+      "why": "Genangan hujan memperparah kerusakan aspal",
+      "how": "Lalu lintas melambat dan macet di jam sibuk"
+    },
+    {
+      "reported_at": "2025-09-04 09:30:00",
+      "source": "Web Relawan",
+      "relawan_id": "RLA2508002",
+      "sender_name": "Kurni Prayogi",
+      "what": "Musyawarah Desa terkait rencana perbaikan jalan lingkungan",
+      "where": "Balai Desa Mekarjaya, Depok",
+      "when": "Kamis, 4 September 2025",
+      "who": "Kepala Desa, Perangkat Desa, Karang Taruna, dan warga",
+      "why": "Menyepakati prioritas pembangunan jalan desa sepanjang 2 km",
+      "how": "Dilaksanakan melalui pemaparan anggaran dan musyawarah mufakat"
+    }
+  ]
+}

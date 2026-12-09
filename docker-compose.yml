@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: responsigap-postgres
+    environment:
+      POSTGRES_USER: responsigap
+      POSTGRES_PASSWORD: responsigap_secret
+      POSTGRES_DB: responsigap
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U responsigap"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: responsigap-api
+    environment:
+      DATABASE_URL: postgresql+psycopg2://responsigap:responsigap_secret@db:5432/responsigap
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-prod}
+      GEMINI_API_KEYS: ${GEMINI_API_KEYS:-}
+      WA_GATEWAY_TOKEN: ${WA_GATEWAY_TOKEN:-}
+      CORS_ORIGINS: http://localhost:3000,http://localhost:5173
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend/uploads:/app/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: responsigap-web
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

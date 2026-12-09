@@ -1,0 +1,36 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Database & runtime artifacts
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Uploaded media outputs (keep directory markers)
+backend/uploads/cv_inputs/*
+!backend/uploads/cv_inputs/.gitkeep
+backend/uploads/cv_outputs/*
+!backend/uploads/cv_outputs/.gitkeep
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
