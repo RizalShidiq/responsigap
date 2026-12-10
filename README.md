@@ -2,6 +2,8 @@
 
 **Turning Public Service Noise into Actionable Intelligence.**
 
+> **Language:** **English** | [Bahasa Indonesia](./README.id.md)
+
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)](https://react.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
@@ -10,48 +12,48 @@
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](./LICENSE)
 
-**ResponSIGAP** (*Platform Intelijen Laporan Warga Berbasis AI untuk Tata Kelola Publik yang Responsif*) adalah platform *civic intelligence* yang dirancang untuk membantu pemerintah daerah, BUMN/BUMD layanan publik (PLN, PDAM), dan pusat komando darurat (112/BPBD) mengubah banjir laporan warga yang tidak terstruktur di WhatsApp menjadi insiden teragregasi, peta sebaran *real-time*, dan keputusan taktis berbasis data.
+**ResponSIGAP** is an AI-powered civic intelligence platform built to help local governments, public utilities (electricity, water), and emergency command centers transform high-volume, unstructured WhatsApp citizen reports into structured `5W+1H` data, semantically clustered incidents, real-time situational maps, and data-driven field actions.
 
-Proyek ini dikembangkan untuk **Developerday.id / .idFest 2025** oleh **Tim Sinergi ISTN**.
-
----
-
-## Mengapa ResponSIGAP Dibangun?
-
-Instansi layanan publik di Indonesia menghadapi paradoks digital: membuka kanal WhatsApp meningkatkan partisipasi warga, tetapi juga memicu **"kebisingan data" (*data noise*)**. Puluhan pesan informal tentang kejadian yang sama menumpuk sebagai tiket terpisah, laporan darurat berisiko tenggelam, pesan hoax/spam menguras waktu verifikasi, dan pimpinan tidak melihat gambaran skala masalah di lapangan.
-
-**ResponSIGAP** beroperasi sebagai lapisan intelijen di atas kanal yang sudah akrab bagi masyarakat (WhatsApp + Portal Relawan) dengan pendekatan **"Incident Intelligence, Not Tickets"**.
+Built for **Developerday.id / .idFest 2025** by **Tim Sinergi ISTN**.
 
 ---
 
-## Arsitektur Sistem
+## Problem & Motivation
+
+Public service agencies in Indonesia face a digital paradox: opening WhatsApp channels increases citizen participation, yet floods operators with **operational data noise**. Dozens of informal messages about the same flood or downed power line arrive as separate tickets, urgent emergencies risk being buried, hoax/spam messages drain triage time, and decision-makers lack a unified view of incident scale on the ground.
+
+**ResponSIGAP** operates as an intelligence layer on top of existing communication habits (WhatsApp + Volunteer Web Portal), shifting public service workflows from **Ticket Management** to **Incident Intelligence**.
+
+---
+
+## System Architecture
 
 ```mermaid
 flowchart LR
     subgraph Ingestion["1. Ingestion Layer"]
         WA["WhatsApp Webhook<br/>(Fonnte / WABA / Simulator)"]
-        WEB["Portal Relawan & Admin"]
-        IMG["Media Lapangan (Foto)"]
+        WEB["Volunteer & Admin Portal"]
+        IMG["Field Media (Photos)"]
     end
 
     subgraph Processing["2. AI & CV Processing Layer (FastAPI)"]
-        NLP["Hybrid NLP Engine<br/>5W+1H · Kategori · Hoax Filter · Sentimen"]
-        GEO["Geocoding Resolver<br/>Wilayah → Lat/Lng"]
-        CLU["Semantic Clustering<br/>TF-IDF Cosine + Geo Affinity + Eskalasi"]
-        CV["Privacy-by-Design CV<br/>Deteksi Anonim + Auto-Blur Wajah"]
-        BOT["Analytics Chatbot<br/>NL-to-Metrics + Gemini Opsional"]
+        NLP["Hybrid NLP Engine<br/>5W+1H · Taxonomy · Hoax Filter · Sentiment"]
+        GEO["Geocoding Resolver<br/>Location Text → Lat/Lng"]
+        CLU["Semantic Clustering<br/>TF-IDF Cosine + Geo Affinity + Escalation"]
+        CV["Privacy-by-Design CV<br/>Anonymous Detection + Face Auto-Blur"]
+        BOT["Analytics Chatbot<br/>NL-to-Metrics + Optional Gemini"]
     end
 
     subgraph Storage["3. Storage Layer (SQLAlchemy)"]
-        DB[("SQLite (Lokal)<br/>PostgreSQL (Produksi)")]
-        FS[("Media & CSV Outputs")]
+        DB[("SQLite (Local)<br/>PostgreSQL (Production)")]
+        FS[("Blurred Media & CSV Exports")]
     end
 
     subgraph Presentation["4. Command Center (React + Vite)"]
-        DASH["Dasbor Real-Time<br/>KPI · Peta Leaflet · Tren Recharts"]
-        INC["Klaster Insiden & Dispatch"]
-        CHAT["Drawer Asisten AI"]
-        CUI["Panel Auto-Blur & CSV"]
+        DASH["Real-Time Dashboard<br/>KPIs · Leaflet Map · Recharts Trends"]
+        INC["Incident Clusters & Field Dispatch"]
+        CHAT["AI Analytics Drawer"]
+        CUI["Auto-Blur & Crowd Analytics UI"]
     end
 
     WA --> NLP
@@ -67,92 +69,93 @@ flowchart LR
 
 ---
 
-## Fitur Utama & Pemetaan Modul
+## Core Capabilities
 
-| Pilar | Deskripsi Kemampuan | Implementasi Utama |
+| Pillar | What It Does | Key Module |
 | :--- | :--- | :--- |
-| **Ekstraksi 5W+1H Hybrid** | Mengurai pesan WhatsApp bahasa Indonesia informal menjadi `What`, `Where`, `When`, `Who`, `Why`, `How`, kategori baku (10 kelas), skor urgensi, dan sentimen. Mendukung rotasi **Gemini API** (`.env`) dengan fallback NLP lokal offline. | [`nlp_service.py`](backend/app/services/nlp_service.py) |
-| **Semantic Clustering & Eskalasi** | Menggabungkan laporan serupa secara makna (*slang normalization* + TF-IDF n-gram + *cosine similarity* + jarak Haversine) ke dalam satu `IncidentCluster`, serta memicu **Notifikasi Eskalasi Cerdas** saat terjadi lonjakan laporan atau kata kunci darurat. | [`clustering_service.py`](backend/app/services/clustering_service.py) |
-| **Filter Hoax & Noise** | Mendeteksi dan mengisolasi pesan non-laporan (chat pribadi/spam komersial) serta laporan bermuatan hoax/satire sebelum masuk ke klaster prioritas tim lapangan. | [`nlp_service.py`](backend/app/services/nlp_service.py) |
-| **Dasbor Intelijen Real-Time** | Visualisasi KPI operasional, rasio reduksi kebisingan, peta sebaran insiden interaktif (**Leaflet**), grafik tren & kategori (**Recharts**), serta papan peringkat hotspot wilayah. | [`DashboardPage.jsx`](frontend/src/pages/DashboardPage.jsx) |
-| **Chatbot AI Analitik** | Memungkinkan operator dan pimpinan *"bertanya kepada data"* dalam bahasa alami (contoh: *"Bandingkan jumlah laporan antara Garut dan Sukabumi"*, *"Ringkasan eskalasi kritis"*). | [`chatbot_service.py`](backend/app/services/chatbot_service.py) |
-| **Privacy-by-Design Auto-Blur** | Deteksi kerumunan anonim (`Person 1..N`) dengan **Gaussian blur wajah otomatis** (*bukan face recognition*), estimasi bentuk wajah, pose kepala, warna pakaian, serta ekspor gambar & CSV. | [`cv_service.py`](backend/app/services/cv_service.py) |
-| **Manajemen Aksi & RBAC** | Penugasan tindakan lapangan (`ActionLog`) yang tersinkronisasi langsung dengan status `IncidentCluster`, autentikasi **JWT**, hashing **PBKDF2-SHA256**, dan kontrol akses berbasis peran (`Admin`, `Staf`, `Pimpinan`, `Relawan`). | [`auth.py`](backend/app/auth.py), [`actions.py`](backend/app/routers/actions.py) |
+| **Hybrid 5W+1H NLP Extraction** | Parses informal Indonesian WhatsApp messages into `What`, `Where`, `When`, `Who`, `Why`, `How`, standardized categories (10 classes), urgency score, and sentiment. Supports round-robin **Gemini API** keys (`.env`) with a deterministic local NLP fallback. | [`nlp_service.py`](backend/app/services/nlp_service.py) |
+| **Semantic Clustering & Smart Escalation** | Groups semantically and geographically related reports (informal slang normalization + TF-IDF n-grams + cosine similarity + Haversine proximity) into a unified `IncidentCluster`, automatically escalating emergency surges or critical keywords. | [`clustering_service.py`](backend/app/services/clustering_service.py) |
+| **Hoax & Noise Filtering** | Isolates non-report chatter (personal messages, commercial spam) and flags implausible/satirical hoax claims before they enter active response clusters. | [`nlp_service.py`](backend/app/services/nlp_service.py) |
+| **Real-Time Intelligence Dashboard** | Displays operational KPIs, noise-reduction efficiency, an interactive **Leaflet** incident map (markers scaled by report count and colored by severity), **Recharts** trend/category charts, and regional hotspot rankings. | [`DashboardPage.jsx`](frontend/src/pages/DashboardPage.jsx) |
+| **AI Analytics Chatbot ("Ask Your Data")** | Lets operators and agency leaders query live incident metrics in natural language (e.g., comparing report volumes across regions, listing escalated incidents, or auditing hoax detections). | [`chatbot_service.py`](backend/app/services/chatbot_service.py) |
+| **Privacy-by-Design Auto-Blur (CV)** | Performs anonymous crowd detection (`Person 1..N`) with automatic **Gaussian face blur** (*never facial recognition*), extracts non-identifying attributes (face shape, head pose estimate, dominant shirt color), and exports blurred images + CSV summaries. | [`cv_service.py`](backend/app/services/cv_service.py) |
+| **Field Dispatch & RBAC** | Links field response units (`ActionLog`) directly to `IncidentCluster` records with automatic status synchronization, **JWT** authentication, **PBKDF2-SHA256** password hashing, and role-based access control (`Admin`, `Staf`, `Pimpinan`, `Relawan`). | [`auth.py`](backend/app/auth.py), [`actions.py`](backend/app/routers/actions.py) |
 
 ---
 
-## Struktur Proyek
+## Project Structure
 
 ```text
 responsigap/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py                  # Entry point FastAPI, CORS, lifespan seeding
-│   │   ├── config.py                # Konfigurasi environment (Pydantic Settings)
-│   │   ├── database.py              # SQLAlchemy engine (SQLite lokal / PostgreSQL)
-│   │   ├── models.py                # Skema relasional (Users, Relawan, Clusters, Reports, Actions, WA, CV)
-│   │   ├── schemas.py               # Skema validasi request/response Pydantic v2
-│   │   ├── auth.py                  # Hashing PBKDF2-SHA256, JWT, & RBAC guards
-│   │   ├── seed.py                  # Seeder otomatis dataset demo anonim
-│   │   ├── sample_data.json         # Dataset laporan publik anonim siap demo
-│   │   ├── routers/                 # Endpoint REST (auth, webhook, dashboard, incidents, reports, actions, chatbot, cv, management)
-│   │   └── services/                # Logika AI & CV (NLP, Clustering, Geocoding, Chatbot, OpenCV Auto-Blur)
+│   │   ├── main.py                  # FastAPI entrypoint, CORS, lifespan auto-seeding
+│   │   ├── config.py                # Environment configuration (Pydantic Settings)
+│   │   ├── database.py              # SQLAlchemy engine (local SQLite / production PostgreSQL)
+│   │   ├── models.py                # Relational schema (Users, Relawan, Clusters, Reports, Actions, WA, CV)
+│   │   ├── schemas.py               # Pydantic v2 request/response schemas
+│   │   ├── auth.py                  # PBKDF2-SHA256 hashing, JWT issuance, & RBAC dependencies
+│   │   ├── seed.py                  # Automated seeding & clustering for first boot
+│   │   ├── sample_data.json         # Self-contained anonymized demo dataset
+│   │   ├── routers/                 # REST routes (auth, webhook, dashboard, incidents, reports, actions, chatbot, cv, management)
+│   │   └── services/                # AI & CV services (NLP, Clustering, Geocoding, Chatbot, OpenCV Auto-Blur)
 │   ├── tests/
-│   │   └── test_api.py              # Automated integration tests (unittest + TestClient)
+│   │   └── test_api.py              # Automated API integration tests (unittest + TestClient)
 │   ├── Dockerfile
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
-│   │   ├── api.js                   # Fetch client dengan Bearer JWT & 401 handler
-│   │   ├── context/AuthContext.jsx  # State autentikasi & sesi pengguna
+│   │   ├── api.js                   # Fetch wrapper with Bearer JWT & 401 session handling
+│   │   ├── context/AuthContext.jsx  # Authentication context & token persistence
 │   │   ├── components/              # Sidebar, IncidentMap, AnalyticsCharts, ChatbotDrawer, ModalDialog
 │   │   └── pages/                   # Login, Dashboard, Incidents, Reports, WhatsAppSim, CrowdVision, Actions, Team
 │   ├── Dockerfile
 │   ├── nginx.conf
 │   ├── package.json
 │   └── vite.config.js
-├── docker-compose.yml               # Stack produksi: PostgreSQL 16 + FastAPI + React/Nginx
-├── .env.example                     # Template konfigurasi environment
+├── docker-compose.yml               # Production stack: PostgreSQL 16 + FastAPI + React/Nginx
+├── .env.example                     # Environment variable template
 ├── LICENSE
-└── README.md
+├── README.md                        # English documentation (default)
+└── README.id.md                     # Indonesian documentation
 ```
 
 ---
 
-## Ringkasan API Endpoint
+## API Reference Overview
 
-Dokumentasi OpenAPI interaktif tersedia otomatis di `http://127.0.0.1:8000/docs`.
+Interactive Swagger/OpenAPI documentation is automatically served at `http://127.0.0.1:8000/docs`.
 
-| Method | Endpoint | Deskripsi | Akses |
+| Method | Endpoint | Description | Access |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Status layanan, mode AI aktif, & engine database | Publik |
-| `POST` | `/api/auth/login` | Autentikasi user/relawan & penerbitan JWT | Publik |
-| `POST` | `/api/webhook/whatsapp` | Ingestion laporan WhatsApp (5W+1H, hoax filter, clustering, auto-reply) | Webhook |
-| `GET` | `/api/dashboard/overview` | KPI, alert eskalasi, titik peta, tren harian, peringkat kategori & area | JWT |
-| `GET/PATCH` | `/api/incidents` | Daftar klaster insiden semantik & pembaruan status/eskalasi | JWT / Operator |
-| `GET/POST/PUT/DELETE` | `/api/reports` | Manajemen laporan 5W+1H & verifikasi status hoax | JWT / RBAC |
-| `GET/POST/PUT/DELETE` | `/api/actions` | Penugasan & pelacakan tindakan unit lapangan per klaster | JWT / Operator |
-| `POST` | `/api/chatbot/query` | Tanya jawab analitik data insiden dalam bahasa alami | JWT |
-| `POST/GET` | `/api/cv/analyze-image`, `/history` | Analisis kerumunan anonim, auto-blur wajah, & ekspor CSV | JWT |
-| `GET/POST/PUT/DELETE` | `/api/users`, `/api/relawan` | Manajemen akun operator, pimpinan, dan relawan | Admin / Operator |
+| `GET` | `/api/health` | Service health, active AI mode, and database backend | Public |
+| `POST` | `/api/auth/login` | User/volunteer login returning a signed JWT | Public |
+| `POST` | `/api/webhook/whatsapp` | WhatsApp ingestion (5W+1H extraction, hoax filter, clustering, auto-reply) | Webhook |
+| `GET` | `/api/dashboard/overview` | KPIs, escalation alerts, map markers, daily trends, category & area rankings | JWT |
+| `GET/PATCH` | `/api/incidents` | List semantic incident clusters & update status/severity | JWT / Operator |
+| `GET/POST/PUT/DELETE` | `/api/reports` | Manage 5W+1H reports & toggle hoax verification | JWT / RBAC |
+| `GET/POST/PUT/DELETE` | `/api/actions` | Dispatch & track field units linked to incident clusters | JWT / Operator |
+| `POST` | `/api/chatbot/query` | Natural-language analytics query over live incident data | JWT |
+| `POST/GET` | `/api/cv/analyze-image`, `/history` | Anonymous crowd detection, face auto-blur, and CSV export | JWT |
+| `GET/POST/PUT/DELETE` | `/api/users`, `/api/relawan` | Manage operator, leadership, and volunteer accounts | Admin / Operator |
 
 ---
 
-## Menjalankan Proyek Secara Lokal
+## Getting Started (Local Development)
 
-### Prasyarat
+### Prerequisites
 * **Python 3.10+**
-* **Node.js 20+** & **npm**
+* **Node.js 20+** and **npm**
 
-### 1. Clone & Konfigurasi (Opsional)
+### 1. Clone & Configure (Optional)
 ```bash
 git clone https://github.com/RizalShidiq/responsigap.git
 cd responsigap
 cp .env.example .env
 ```
-> **Mode Hybrid:** Aplikasi dapat langsung berjalan **100% tanpa API key** menggunakan mesin NLP, TF-IDF Semantic Clustering, dan OpenCV lokal. Jika Anda mengisi `GEMINI_API_KEYS` di `.env`, mesin NLP dan Chatbot otomatis memanfaatkan Gemini API dengan fallback lokal yang tangguh.
+> **Hybrid AI Mode:** The platform runs **100% out of the box without any external API keys** using the local Indonesian NLP, TF-IDF Semantic Clustering, and OpenCV pipelines. Providing `GEMINI_API_KEYS` in `.env` automatically upgrades NLP extraction and Chatbot synthesis to Gemini with seamless local fallback.
 
-### 2. Jalankan Backend FastAPI
+### 2. Run the FastAPI Backend
 ```bash
 cd backend
 python -m venv .venv
@@ -165,59 +168,59 @@ python -m venv .venv
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
-Saat pertama kali dijalankan, database SQLite otomatis dibuat dan diisi dataset laporan publik anonim ([`sample_data.json`](backend/app/sample_data.json)) yang langsung diproses melalui pipeline *semantic clustering*, *geocoding*, dan *hoax filtering*.
+On first startup, the backend initializes a local SQLite database and automatically seeds + clusters the anonymized public-service dataset from [`sample_data.json`](backend/app/sample_data.json).
 
-### 3. Jalankan Frontend React
-Buka terminal baru:
+### 3. Run the React Frontend
+In a separate terminal:
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Akses aplikasi di **`http://localhost:5173`**.
+Open **`http://localhost:5173`** in your browser.
 
-### Akun Demo Bawaan
-| Peran | Username | Password | Hak Akses |
+### Demo Accounts
+| Role | Username | Password | Permissions |
 | :--- | :--- | :--- | :--- |
-| **Admin** | `admin` | `admin123` | Akses penuh, CRUD user/relawan, hapus laporan & tindakan |
-| **Staf** | `staf` | `staf123` | Pemantauan dasbor, kelola klaster, penugasan tindakan |
-| **Pimpinan** | `pimpinan` | `pimpinan123` | Dasbor eksekutif, chatbot analitik, eskalasi insiden |
-| **Relawan** | `relawan1` | `relawan123` | Input laporan 5W+1H & pantau riwayat laporan pribadi |
+| **Admin** | `admin` | `admin123` | Full access, user/volunteer CRUD, delete reports & actions |
+| **Staff (`Staf`)** | `staf` | `staf123` | Command dashboard, cluster management, field dispatch |
+| **Leadership (`Pimpinan`)** | `pimpinan` | `pimpinan123` | Executive dashboard, AI analytics chatbot, incident oversight |
+| **Volunteer (`Relawan`)** | `relawan1` | `relawan123` | Submit 5W+1H reports & view personal report history |
 
 ---
 
-## Menjalankan dengan Docker (Mode Produksi PostgreSQL)
+## Production Deployment (Docker + PostgreSQL)
 
 ```bash
 cp .env.example .env
-# Edit JWT_SECRET (dan GEMINI_API_KEYS jika ingin mengaktifkan LLM cloud)
+# Set a strong JWT_SECRET (and optionally GEMINI_API_KEYS / WA_GATEWAY_TOKEN)
 docker compose up --build -d
 ```
-* Frontend: `http://localhost:3000`
-* Backend API & Swagger: `http://localhost:8000/docs`
+* **Frontend**: `http://localhost:3000`
+* **Backend API & Docs**: `http://localhost:8000/docs`
 
 ---
 
-## Menjalankan Pengujian Otomatis
+## Running Automated Tests
 
 ```bash
 cd backend
 python -m unittest discover -s tests -v
 ```
-Cakupan pengujian meliputi health check, proteksi JWT (`401`), RBAC (`403`), metrik dasbor & reduksi redundansi klaster, deduplikasi semantik WhatsApp, filter hoax, analitik chatbot, serta pipeline CV auto-blur.
+The integration suite verifies service health, JWT enforcement (`401`), RBAC enforcement (`403`), dashboard KPIs & redundancy reduction, WhatsApp semantic clustering, hoax filtering, analytics chatbot queries, and the OpenCV privacy auto-blur endpoint.
 
 ---
 
-## Praktik Keamanan & Rekayasa
-* **Zero Hardcoded Secrets**: Seluruh kunci API, token gateway, dan secret JWT dimuat melalui environment variables (`.env`).
-* **Keamanan Autentikasi**: Password disimpan menggunakan **PBKDF2-HMAC-SHA256** (120.000 iterasi + salt acak) dan autentikasi sesi menggunakan **JWT Bearer** + **RBAC**.
-* **Anti SQL Injection**: Seluruh interaksi database menggunakan query terparameterisasi melalui **SQLAlchemy ORM**.
-* **Privacy by Design**: Modul *computer vision* tidak melakukan *face recognition* biometrik dan menerapkan *Gaussian blur* wajah secara default.
+## Security & Engineering Practices
+* **No Hardcoded Secrets**: All API keys, WhatsApp gateway tokens, and JWT secrets are externalized via environment variables (`.env`).
+* **Authentication & RBAC**: Passwords are stored using **PBKDF2-HMAC-SHA256** (120,000 iterations with random per-user salt), paired with **JWT Bearer** authentication and role-based route guards.
+* **SQL Injection Prevention**: All database operations use parameterized **SQLAlchemy ORM** queries.
+* **Privacy by Design**: The computer vision module avoids biometric facial recognition and applies automatic Gaussian face blurring by default.
 
 ---
 
-## Pengembang
+## Authors
 * **Rizal Nur Afifuddin Shidiq** — *System Architect & Full-Stack AI Engineer* ([@RizalShidiq](https://github.com/RizalShidiq))
 * **Arvin Fawwaz Nasution** — *UI/UX & Business Process Specialist*
 
-Institut Sains dan Teknologi Nasional (ISTN) · Lisensi [MIT](./LICENSE)
+Institut Sains dan Teknologi Nasional (ISTN) · Licensed under the [MIT License](./LICENSE)
