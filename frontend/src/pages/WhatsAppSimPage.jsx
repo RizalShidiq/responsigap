@@ -37,22 +37,31 @@ export default function WhatsAppSimPage() {
   const [sender, setSender] = useState('6281200001234')
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
   const [result, setResult] = useState(null)
   const [logs, setLogs] = useState([])
 
-  async function loadLogs() {
-    const res = await apiRequest('/api/webhook/whatsapp/logs?limit=25')
-    setLogs(res)
+  async function loadLogs(signal) {
+    try {
+      const res = await apiRequest('/api/webhook/whatsapp/logs?limit=25', { signal })
+      setLogs(res)
+    } catch (err) {
+      if (err.name === 'AbortError') return
+      setError(err.message || 'Gagal memuat log WhatsApp.')
+    }
   }
 
   useEffect(() => {
-    loadLogs()
+    const controller = new AbortController()
+    loadLogs(controller.signal)
+    return () => controller.abort()
   }, [])
 
   async function handleSend(e) {
     e.preventDefault()
     if (!message.trim()) return
     setSending(true)
+    setError('')
     try {
       const res = await apiRequest('/api/webhook/whatsapp', {
         method: 'POST',
@@ -61,6 +70,8 @@ export default function WhatsAppSimPage() {
       setResult(res)
       setMessage('')
       loadLogs()
+    } catch (err) {
+      setError(err.message || 'Gagal memproses pesan WhatsApp.')
     } finally {
       setSending(false)
     }
@@ -74,6 +85,12 @@ export default function WhatsAppSimPage() {
           Uji langsung pipeline webhook WhatsApp → Ekstraksi 5W+1H → Filter Hoax → Semantic Clustering → Balasan Otomatis.
         </p>
       </div>
+
+      {error && (
+        <div role="alert" className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Form Simulator */}
@@ -113,7 +130,7 @@ export default function WhatsAppSimPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-500 text-sm"
                 />
                 <div className="field-error">Error: Nama wajib diisi.</div>
               </div>
@@ -125,7 +142,7 @@ export default function WhatsAppSimPage() {
                   required
                   value={sender}
                   onChange={(e) => setSender(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-500 text-sm font-mono"
                 />
                 <div className="field-error">Error: Nomor wajib diisi.</div>
               </div>
@@ -140,7 +157,7 @@ export default function WhatsAppSimPage() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Ketik pesan warga seperti di WhatsApp sehari-hari..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-slate-500 text-sm"
               />
               <div className="field-error">Error: Pesan tidak boleh kosong.</div>
             </div>
@@ -148,7 +165,7 @@ export default function WhatsAppSimPage() {
             <button
               type="submit"
               disabled={sending}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
             >
               <Send className="w-4 h-4" />
               {sending ? 'Memproses AI Pipeline...' : 'Kirim ke Webhook ResponSIGAP'}

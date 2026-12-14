@@ -7,30 +7,47 @@ export default function ActionsPage() {
   const { user } = useAuth()
   const [actions, setActions] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  async function loadActions() {
+  async function loadActions(signal) {
     setLoading(true)
+    setError('')
     try {
-      const res = await apiRequest('/api/actions')
+      const res = await apiRequest('/api/actions', { signal })
       setActions(res)
+    } catch (err) {
+      if (err.name === 'AbortError') return
+      setError(err.message || 'Gagal memuat daftar tindakan.')
     } finally {
-      setLoading(false)
+      if (!signal?.aborted) setLoading(false)
     }
   }
 
   useEffect(() => {
-    loadActions()
+    const controller = new AbortController()
+    loadActions(controller.signal)
+    return () => controller.abort()
   }, [])
 
   async function updateStatus(id, status) {
-    await apiRequest(`/api/actions/${id}`, { method: 'PUT', body: { status } })
-    loadActions()
+    setError('')
+    try {
+      await apiRequest(`/api/actions/${id}`, { method: 'PUT', body: { status } })
+      loadActions()
+    } catch (err) {
+      setError(err.message || 'Gagal memperbarui status tindakan.')
+    }
   }
 
   async function deleteAction(id) {
     if (!window.confirm('Hapus catatan tindakan ini?')) return
-    await apiRequest(`/api/actions/${id}`, { method: 'DELETE' })
-    loadActions()
+    setError('')
+    try {
+      await apiRequest(`/api/actions/${id}`, { method: 'DELETE' })
+      loadActions()
+    } catch (err) {
+      setError(err.message || 'Gagal menghapus tindakan.')
+    }
   }
 
   return (
@@ -41,6 +58,12 @@ export default function ActionsPage() {
           Pelacakan eksekusi unit lapangan yang terhubung langsung dengan klaster insiden dan sinkronisasi status penyelesaian.
         </p>
       </div>
+
+      {error && (
+        <div role="alert" className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+          {error}
+        </div>
+      )}
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-2">
         <div tabIndex={0} role="region" aria-labelledby="actions-table-caption" className="table-wrapper">
@@ -76,7 +99,7 @@ export default function ActionsPage() {
                     </td>
                     <td data-label="Operator" className="py-3 px-3 align-top">
                       <div className="font-semibold text-slate-800">{a.user_name}</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-slate-600">
                         {a.action_time ? new Date(a.action_time).toLocaleString('id-ID') : '-'}
                       </div>
                     </td>
@@ -85,7 +108,7 @@ export default function ActionsPage() {
                         value={a.status}
                         onChange={(e) => updateStatus(a.id, e.target.value)}
                         aria-label={`Ubah status tindakan ${a.id}`}
-                        className="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold bg-white"
+                        className="px-2.5 py-1 rounded-lg border border-slate-500 text-xs font-semibold bg-white"
                       >
                         <option value="Dijadwalkan">Dijadwalkan</option>
                         <option value="Berjalan">Berjalan</option>
@@ -97,7 +120,7 @@ export default function ActionsPage() {
                         <button
                           type="button"
                           onClick={() => updateStatus(a.id, 'Selesai')}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold mr-1 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-semibold mr-1 cursor-pointer"
                         >
                           <CheckCircle2 className="w-3 h-3" /> Selesaikan
                         </button>

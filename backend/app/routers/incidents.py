@@ -1,10 +1,10 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from ..auth import get_current_user, require_roles
+from ..auth import require_roles
 from ..database import get_db
-from ..models import IncidentCluster
+from ..models import ActionLog, IncidentCluster
 from ..schemas import IncidentUpdate
 
 router = APIRouter(prefix="/api/incidents", tags=["Semantic Incident Clusters"])
@@ -71,10 +71,15 @@ def list_incidents(
     category: Optional[str] = Query(default=None),
     status: Optional[str] = Query(default=None),
     escalated_only: bool = Query(default=False),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=200, ge=1, le=500),
     db: Session = Depends(get_db),
-    _: dict = Depends(get_current_user),
+    _: dict = Depends(require_roles(["Admin", "Staf", "Pimpinan"])),
 ):
-    q = db.query(IncidentCluster)
+    q = db.query(IncidentCluster).options(
+        selectinload(IncidentCluster.reports),
+        selectinload(IncidentCluster.actions).selectinload(ActionLog.user),
+    )
     if category and category != "Semua":
         q = q.filter(IncidentCluster.category == category)
     if status and status != "Semua":
@@ -82,11 +87,17 @@ def list_incidents(
     if escalated_only:
         q = q.filter(IncidentCluster.is_escalated.is_(True))
 
-    clusters = q.order_by(
-        IncidentCluster.is_escalated.desc(),
-        IncidentCluster.report_count.desc(),
-        IncidentCluster.last_reported_at.desc(),
-    ).all()
+    clusters = (
+        q.order_by(
+            IncidentCluster.is_escalated.desc(),
+            IncidentCluster.report_count.desc(),
+            IncidentCluster.last_reported_at.desc(),
+            IncidentCluster.id.desc(),
+        )
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
     return [_serialize_cluster(c, include_children=True) for c in clusters]
 
 
@@ -94,7 +105,7 @@ def list_incidents(
 def get_incident(
     incident_id: int,
     db: Session = Depends(get_db),
-    _: dict = Depends(get_current_user),
+    _: dict = Depends(require_roles(["Admin", "Staf", "Pimpinan"])),
 ):
     cluster = db.query(IncidentCluster).filter(IncidentCluster.id == incident_id).first()
     if not cluster:

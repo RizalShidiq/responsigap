@@ -20,21 +20,24 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  async function loadOverview() {
+  async function loadOverview(signal) {
     setLoading(true)
     setError('')
     try {
-      const res = await apiRequest('/api/dashboard/overview')
+      const res = await apiRequest('/api/dashboard/overview', { signal })
       setData(res)
     } catch (err) {
+      if (err.name === 'AbortError') return
       setError(err.message)
     } finally {
-      setLoading(false)
+      if (!signal?.aborted) setLoading(false)
     }
   }
 
   useEffect(() => {
-    loadOverview()
+    const controller = new AbortController()
+    loadOverview(controller.signal)
+    return () => controller.abort()
   }, [])
 
   if (loading && !data) {

@@ -12,17 +12,24 @@ export default function CrowdVisionPage() {
   const [history, setHistory] = useState([])
   const [error, setError] = useState('')
 
-  async function loadData() {
-    const [hist, incs] = await Promise.all([
-      apiRequest('/api/cv/history'),
-      apiRequest('/api/incidents'),
-    ])
-    setHistory(hist)
-    setIncidents(incs)
+  async function loadData(signal) {
+    try {
+      const [hist, incs] = await Promise.all([
+        apiRequest('/api/cv/history', { signal }),
+        apiRequest('/api/incidents', { signal }),
+      ])
+      setHistory(hist)
+      setIncidents(incs)
+    } catch (err) {
+      if (err.name === 'AbortError') return
+      setError(err.message || 'Gagal memuat riwayat analisis CV.')
+    }
   }
 
   useEffect(() => {
-    loadData()
+    const controller = new AbortController()
+    loadData(controller.signal)
+    return () => controller.abort()
   }, [])
 
   async function handleAnalyze(e) {
@@ -92,7 +99,7 @@ export default function CrowdVisionPage() {
                 id="cv-inc"
                 value={incidentId}
                 onChange={(e) => setIncidentId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                className="w-full px-3 py-2 rounded-xl border border-slate-500 text-xs"
               >
                 <option value="">-- Tanpa tautan insiden --</option>
                 {incidents.map((inc) => (
@@ -117,7 +124,7 @@ export default function CrowdVisionPage() {
             <button
               type="submit"
               disabled={!file || loading}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
             >
               <Upload className="w-4 h-4" />
               {loading ? 'Memproses Computer Vision...' : 'Analisis & Proteksi Privasi'}

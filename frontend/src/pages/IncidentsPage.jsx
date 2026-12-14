@@ -13,6 +13,7 @@ const SEV_BADGE = {
 export default function IncidentsPage() {
   const [incidents, setIncidents] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [statusFilter, setStatusFilter] = useState('Semua')
   const [escalatedOnly, setEscalatedOnly] = useState(false)
   const [expandedId, setExpandedId] = useState(null)
@@ -24,48 +25,64 @@ export default function IncidentsPage() {
   const [actionStatus, setActionStatus] = useState('Berjalan')
   const [msg, setMsg] = useState('')
 
-  async function loadIncidents() {
+  async function loadIncidents(signal) {
     setLoading(true)
+    setError('')
     try {
       const params = new URLSearchParams()
       if (statusFilter !== 'Semua') params.set('status', statusFilter)
       if (escalatedOnly) params.set('escalated_only', 'true')
-      const res = await apiRequest(`/api/incidents?${params.toString()}`)
+      const res = await apiRequest(`/api/incidents?${params.toString()}`, { signal })
       setIncidents(res)
+    } catch (err) {
+      if (err.name === 'AbortError') return
+      setError(err.message || 'Gagal memuat klaster insiden.')
     } finally {
-      setLoading(false)
+      if (!signal?.aborted) setLoading(false)
     }
   }
 
   useEffect(() => {
-    loadIncidents()
+    const controller = new AbortController()
+    loadIncidents(controller.signal)
+    return () => controller.abort()
   }, [statusFilter, escalatedOnly])
 
   async function handleStatusChange(id, newStatus) {
-    await apiRequest(`/api/incidents/${id}`, {
-      method: 'PATCH',
-      body: { status: newStatus },
-    })
-    loadIncidents()
+    setError('')
+    try {
+      await apiRequest(`/api/incidents/${id}`, {
+        method: 'PATCH',
+        body: { status: newStatus },
+      })
+      loadIncidents()
+    } catch (err) {
+      setError(err.message || 'Gagal memperbarui status insiden.')
+    }
   }
 
   async function submitAction(e) {
     e.preventDefault()
     if (!actionTarget) return
-    await apiRequest('/api/actions', {
-      method: 'POST',
-      body: {
-        incident_id: actionTarget.id,
-        assigned_unit: unit,
-        description: desc,
-        status: actionStatus,
-        message: msg,
-      },
-    })
-    setActionTarget(null)
-    setDesc('')
-    setMsg('')
-    loadIncidents()
+    setError('')
+    try {
+      await apiRequest('/api/actions', {
+        method: 'POST',
+        body: {
+          incident_id: actionTarget.id,
+          assigned_unit: unit,
+          description: desc,
+          status: actionStatus,
+          message: msg,
+        },
+      })
+      setActionTarget(null)
+      setDesc('')
+      setMsg('')
+      loadIncidents()
+    } catch (err) {
+      setError(err.message || 'Gagal menyimpan penugasan tim.')
+    }
   }
 
   return (
@@ -74,7 +91,7 @@ export default function IncidentsPage() {
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Klaster Insiden Semantik</h1>
           <p className="text-sm text-slate-500">
-            Laporan serupa secara makna dan lokasi otomatis digabungkan menjadi satu insiden teragregasi (*Incident Intelligence*).
+            Laporan serupa secara makna dan lokasi otomatis digabungkan menjadi satu insiden teragregasi (<em>Incident Intelligence</em>).
           </p>
         </div>
 
@@ -103,6 +120,12 @@ export default function IncidentsPage() {
           </label>
         </div>
       </div>
+
+      {error && (
+        <div role="alert" className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+          {error}
+        </div>
+      )}
 
       {loading ? (
         <div className="text-sm text-slate-500">Memuat klaster insiden...</div>
@@ -154,7 +177,7 @@ export default function IncidentsPage() {
                       value={inc.status}
                       onChange={(e) => handleStatusChange(inc.id, e.target.value)}
                       aria-label={`Ubah status ${inc.code}`}
-                      className="text-xs font-semibold px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-800"
+                      className="text-xs font-semibold px-3 py-2 rounded-xl border border-slate-500 bg-slate-50 text-slate-800"
                     >
                       <option value="Baru">Baru</option>
                       <option value="Eskalasi">Eskalasi</option>
@@ -165,7 +188,7 @@ export default function IncidentsPage() {
                     <button
                       type="button"
                       onClick={() => setActionTarget(inc)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold cursor-pointer"
                     >
                       <ClipboardPlus className="w-3.5 h-3.5" /> Tugaskan Tim
                     </button>
@@ -247,7 +270,7 @@ export default function IncidentsPage() {
               required
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-xl border border-slate-500 text-sm"
             />
             <div className="field-error">Error: Nama unit wajib diisi.</div>
           </div>
@@ -262,7 +285,7 @@ export default function IncidentsPage() {
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
               placeholder="Contoh: Kerahkan 1 unit mobil damkar dan tim medis ke lokasi..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-xl border border-slate-500 text-sm"
             />
             <div className="field-error">Error: Deskripsi minimal 5 karakter.</div>
           </div>
@@ -273,7 +296,7 @@ export default function IncidentsPage() {
               id="act-status"
               value={actionStatus}
               onChange={(e) => setActionStatus(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-xl border border-slate-500 text-sm"
             >
               <option value="Dijadwalkan">Dijadwalkan</option>
               <option value="Berjalan">Berjalan</option>
@@ -289,7 +312,7 @@ export default function IncidentsPage() {
               value={msg}
               onChange={(e) => setMsg(e.target.value)}
               placeholder="Opsional"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-xl border border-slate-500 text-sm"
             />
           </div>
 
@@ -303,7 +326,7 @@ export default function IncidentsPage() {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold cursor-pointer"
             >
               Simpan Penugasan
             </button>

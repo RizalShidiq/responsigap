@@ -5,6 +5,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from .auth import hash_password
+from .database import utc_now
 from .models import ActionLog, IncidentCluster, Relawan, Report, User, WhatsAppLog
 from .services.clustering_service import assign_or_create_cluster
 from .services.geocoding_service import resolve_location
@@ -23,7 +24,7 @@ def seed_initial_data(db: Session) -> None:
     if db.query(User).count() > 0:
         return
 
-    # 1. Seed Default Accounts (Admin, Staf, Pimpinan) dengan PBKDF2-SHA256
+    # Akun internal default (Admin, Staf, Pimpinan) dengan PBKDF2-SHA256
     default_users = [
         User(
             id="USR01",
@@ -63,7 +64,7 @@ def seed_initial_data(db: Session) -> None:
 
     sample = json.loads(SAMPLE_DATA_PATH.read_text(encoding="utf-8")) if SAMPLE_DATA_PATH.exists() else {}
 
-    # 2. Seed Relawan
+    # Seed akun relawan lapangan
     for rel in sample.get("relawan", []):
         db.add(
             Relawan(
@@ -85,12 +86,12 @@ def seed_initial_data(db: Session) -> None:
 
     valid_relawan_ids = {r.id for r in db.query(Relawan.id).all()}
 
-    # 3. Seed & Cluster Sample Citizen Reports
+    # Seed dan klasterisasi laporan warga anonim
     for idx, item in enumerate(sample.get("reports", []), start=1):
         try:
             dt = datetime.strptime(item["reported_at"], "%Y-%m-%d %H:%M:%S")
         except (KeyError, ValueError):
-            dt = datetime.utcnow()
+            dt = utc_now()
 
         what = item.get("what", "")
         where = item.get("where", "")
@@ -177,7 +178,7 @@ def seed_initial_data(db: Session) -> None:
 
     db.flush()
 
-    # 4. Seed contoh ActionLog yang terhubung ke klaster insiden teratas
+    # Contoh tindakan lapangan pada 3 klaster insiden teratas
     top_clusters = (
         db.query(IncidentCluster)
         .order_by(IncidentCluster.report_count.desc(), IncidentCluster.urgency_score.desc())

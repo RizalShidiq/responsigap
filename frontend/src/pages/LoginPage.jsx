@@ -88,7 +88,7 @@ export default function LoginPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Masukkan username"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-500 text-sm focus:border-teal-700"
               />
               <div className="field-error">Error: Username wajib diisi minimal 2 karakter.</div>
             </div>
@@ -106,7 +106,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan password"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-500 text-sm focus:border-teal-700"
               />
               <div className="field-error">Error: Password minimal 4 karakter.</div>
             </div>
@@ -114,7 +114,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-semibold text-sm transition-colors cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white font-semibold text-sm transition-colors cursor-pointer"
             >
               {loading ? 'Memverifikasi...' : 'Masuk ke Dasbor'}
             </button>

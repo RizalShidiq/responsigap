@@ -34,7 +34,14 @@ export async function apiRequest(path, options = {}) {
   }
 
   const text = await response.text()
-  const data = text ? JSON.parse(text) : {}
+  let data = {}
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = { detail: `Respons server tidak valid (HTTP ${response.status}).` }
+    }
+  }
 
   if (!response.ok) {
     throw new Error(data.detail || data.message || `HTTP ${response.status}`)

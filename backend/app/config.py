@@ -21,9 +21,12 @@ class Settings(BaseSettings):
 
     wa_gateway_url: str = "https://api.fonnte.com/send"
     wa_gateway_token: str = ""
+    wa_webhook_secret: str = ""
     wa_auto_reply: bool = False
 
     cluster_similarity_threshold: float = 0.36
+    cluster_time_window_days: int = 0
+    rate_limit_enabled: bool = True
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
 
     model_config = SettingsConfigDict(

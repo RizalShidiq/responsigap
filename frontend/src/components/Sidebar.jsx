@@ -50,7 +50,7 @@ export default function Sidebar({ onOpenChatbot }) {
             className={({ isActive }) =>
               `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
                 isActive
-                  ? 'bg-teal-600 text-white shadow-sm'
+                  ? 'bg-teal-700 text-white shadow-sm'
                   : 'text-slate-300 hover:bg-slate-900 hover:text-white'
               }`
             }

@@ -1,13 +1,14 @@
 from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy import or_
+from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_user, require_roles
-from ..database import get_db
-from ..models import IncidentCluster, Report
+from ..database import get_db, utc_now
+from ..models import Report
 from ..schemas import ReportCreate, ReportUpdate
-from ..services.clustering_service import assign_or_create_cluster
+from ..services.clustering_service import assign_or_create_cluster, recalculate_cluster_metrics
 from ..services.geocoding_service import resolve_location
 from ..services.nlp_service import assess_urgency_and_sentiment, classify_category, detect_hoax_and_noise
 
@@ -16,15 +17,13 @@ router = APIRouter(prefix="/api/reports", tags=["5W+1H Reports"])
 
 def _next_report_code(db: Session, dt: datetime) -> str:
     prefix = f"LPR{dt.strftime('%y%m')}"
-    last = db.query(Report.code).filter(Report.code.like(f"{prefix}%")).order_by(Report.code.desc()).first()
-    if last and last[0]:
-        try:
-            seq = int(last[0][-3:]) + 1
-        except ValueError:
-            seq = db.query(Report).count() + 1
-    else:
-        seq = 1
-    return f"{prefix}{seq:03d}"
+    codes = db.query(Report.code).filter(Report.code.like(f"{prefix}%")).all()
+    max_seq = 0
+    for (code,) in codes:
+        suffix = code[len(prefix):] if code and code.startswith(prefix) else ""
+        if suffix.isdigit():
+            max_seq = max(max_seq, int(suffix))
+    return f"{prefix}{max_seq + 1:03d}"
 
 
 def _serialize_report(r: Report) -> dict:
@@ -69,10 +68,12 @@ def list_reports(
     category: Optional[str] = Query(default=None),
     hoax_filter: str = Query(default="all", description="all | valid | hoax"),
     status: Optional[str] = Query(default=None),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=200, ge=1, le=500),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    q = db.query(Report)
+    q = db.query(Report).options(joinedload(Report.relawan), joinedload(Report.cluster))
     if current_user.get("role") == "Relawan":
         q = q.filter(Report.relawan_id == current_user["id"])
 
@@ -84,17 +85,21 @@ def list_reports(
         q = q.filter(Report.is_hoax.is_(True))
     if status and status != "Semua":
         q = q.filter(Report.status == status)
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        q = q.filter(
+            or_(
+                Report.code.ilike(pattern),
+                Report.what.ilike(pattern),
+                Report.where.ilike(pattern),
+                Report.area_name.ilike(pattern),
+                Report.category.ilike(pattern),
+                Report.sender_name.ilike(pattern),
+                Report.how.ilike(pattern),
+            )
+        )
 
-    reports = q.order_by(Report.reported_at.desc(), Report.id.desc()).all()
-
-    if search:
-        s = search.lower().strip()
-        reports = [
-            r
-            for r in reports
-            if s in f"{r.code} {r.what} {r.where} {r.area_name} {r.category} {r.sender_name} {r.how}".lower()
-        ]
-
+    reports = q.order_by(Report.reported_at.desc(), Report.id.desc()).offset(skip).limit(limit).all()
     return [_serialize_report(r) for r in reports]
 
 
@@ -104,7 +109,7 @@ def create_report(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    now = datetime.utcnow()
+    now = utc_now()
     combined = f"{payload.what}. Lokasi: {payload.where}. Waktu: {payload.when}. Penyebab: {payload.why}. Kondisi: {payload.how}."
     category = classify_category(combined, hint_category=payload.category or "")
     area_name, lat, lng = resolve_location(payload.where, combined)
@@ -175,8 +180,9 @@ def update_report(
             old_cluster = report.cluster
             report.cluster_id = None
             report.status = "Ditolak (Hoax)"
+            db.flush()
             if old_cluster:
-                old_cluster.report_count = max(0, old_cluster.report_count - 1)
+                recalculate_cluster_metrics(db, old_cluster)
         elif report.cluster_id is None:
             report.status = "Proses"
             assign_or_create_cluster(db, report)
@@ -205,11 +211,7 @@ def delete_report(
     db.flush()
 
     if cluster:
-        remaining = db.query(Report).filter(Report.cluster_id == cluster.id).count()
-        if remaining == 0:
-            db.delete(cluster)
-        else:
-            cluster.report_count = remaining
+        recalculate_cluster_metrics(db, cluster)
 
     db.commit()
     return {"message": "Laporan berhasil dihapus."}

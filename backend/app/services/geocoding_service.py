@@ -43,7 +43,7 @@ KNOWN_LOCATIONS = {
     "subang": ("Subang", -6.5715, 107.7587),
     "purwakarta": ("Purwakarta", -6.5569, 107.4433),
     "sumedang": ("Sumedang", -6.8586, 107.9207),
-    "semarang": ("Semarang", -6.9667, 107.4167 if False else 110.4167),
+    "semarang": ("Semarang", -6.9667, 110.4167),
     "surabaya": ("Surabaya", -7.2575, 112.7521),
     "yogyakarta": ("Yogyakarta", -7.7956, 110.3695),
     "medan": ("Medan", 3.5952, 98.6722),

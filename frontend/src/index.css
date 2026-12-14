@@ -8,6 +8,10 @@
   code, pre, .font-mono {
     font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   }
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #0f766e;
+    outline-offset: 2px;
+  }
 }
 
 /* Native <dialog> best practices (modern-web-guidance: dialog & light-dismiss-a-dialog) */

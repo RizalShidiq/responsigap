@@ -10,47 +10,69 @@ export default function ReportsPage() {
   const { user } = useAuth()
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [hoaxFilter, setHoaxFilter] = useState('all')
   const [modalOpen, setModalOpen] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
 
-  async function loadReports() {
+  async function loadReports(signal) {
     setLoading(true)
+    setError('')
     try {
       const params = new URLSearchParams({ hoax_filter: hoaxFilter })
       if (search.trim()) params.set('search', search.trim())
-      const res = await apiRequest(`/api/reports?${params.toString()}`)
+      const res = await apiRequest(`/api/reports?${params.toString()}`, { signal })
       setReports(res)
+    } catch (err) {
+      if (err.name === 'AbortError') return
+      setError(err.message || 'Gagal memuat daftar laporan.')
     } finally {
-      setLoading(false)
+      if (!signal?.aborted) setLoading(false)
     }
   }
 
   useEffect(() => {
-    loadReports()
+    const controller = new AbortController()
+    loadReports(controller.signal)
+    return () => controller.abort()
   }, [hoaxFilter])
 
   async function handleCreate(e) {
     e.preventDefault()
-    await apiRequest('/api/reports', { method: 'POST', body: form })
-    setForm(EMPTY_FORM)
-    setModalOpen(false)
-    loadReports()
+    setError('')
+    try {
+      await apiRequest('/api/reports', { method: 'POST', body: form })
+      setForm(EMPTY_FORM)
+      setModalOpen(false)
+      loadReports()
+    } catch (err) {
+      setError(err.message || 'Gagal menyimpan laporan.')
+    }
   }
 
   async function toggleHoax(rep) {
-    await apiRequest(`/api/reports/${rep.id}`, {
-      method: 'PUT',
-      body: { is_hoax: !rep.is_hoax },
-    })
-    loadReports()
+    setError('')
+    try {
+      await apiRequest(`/api/reports/${rep.id}`, {
+        method: 'PUT',
+        body: { is_hoax: !rep.is_hoax },
+      })
+      loadReports()
+    } catch (err) {
+      setError(err.message || 'Gagal memperbarui status verifikasi hoax.')
+    }
   }
 
   async function handleDelete(id) {
     if (!window.confirm('Yakin ingin menghapus laporan ini?')) return
-    await apiRequest(`/api/reports/${id}`, { method: 'DELETE' })
-    loadReports()
+    setError('')
+    try {
+      await apiRequest(`/api/reports/${id}`, { method: 'DELETE' })
+      loadReports()
+    } catch (err) {
+      setError(err.message || 'Gagal menghapus laporan.')
+    }
   }
 
   return (
@@ -65,11 +87,17 @@ export default function ReportsPage() {
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold cursor-pointer self-start"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold cursor-pointer self-start"
         >
           <Plus className="w-4 h-4" /> Buat Laporan 5W+1H
         </button>
       </div>
+
+      {error && (
+        <div role="alert" className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+          {error}
+        </div>
+      )}
 
       <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         <form
@@ -87,7 +115,7 @@ export default function ReportsPage() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kejadian, lokasi, kode..."
               aria-label="Cari laporan"
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600"
+              className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-500 focus:border-teal-700"
             />
           </div>
           <button
@@ -110,7 +138,7 @@ export default function ReportsPage() {
               onClick={() => setHoaxFilter(tab.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                 hoaxFilter === tab.id
-                  ? 'bg-teal-600 text-white'
+                  ? 'bg-teal-700 text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -151,7 +179,7 @@ export default function ReportsPage() {
                     <th scope="row" className="py-3 px-3 align-top font-normal">
                       <div className="font-mono font-bold text-slate-900">{r.code}</div>
                       <div className="text-[11px] text-slate-500">{r.source} · {r.sender_name}</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-slate-600">
                         {r.reported_at ? new Date(r.reported_at).toLocaleString('id-ID') : '-'}
                       </div>
                     </th>
@@ -183,7 +211,7 @@ export default function ReportsPage() {
                       ) : (
                         <div>
                           <span className="font-semibold text-slate-800">{r.urgency_level}</span>
-                          <span className="text-slate-400"> ({r.urgency_score})</span>
+                          <span className="text-slate-600"> ({r.urgency_score})</span>
                           <div className="text-[11px] text-slate-500">Sentimen: {r.sentiment}</div>
                         </div>
                       )}
@@ -252,7 +280,7 @@ export default function ReportsPage() {
                 value={form[f.key]}
                 onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
                 placeholder={f.ph}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-slate-500 text-sm"
               />
               {f.required && <div className="field-error">Error: Kolom ini wajib diisi minimal 3 karakter.</div>}
             </div>
@@ -267,7 +295,7 @@ export default function ReportsPage() {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold cursor-pointer"
             >
               Proses & Simpan Laporan
             </button>

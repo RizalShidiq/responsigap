@@ -1,4 +1,3 @@
-from datetime import datetime
 from sqlalchemy import (
     Boolean,
     Column,
@@ -10,7 +9,7 @@ from sqlalchemy import (
     Text,
 )
 from sqlalchemy.orm import relationship
-from .database import Base
+from .database import Base, utc_now
 
 
 class User(Base):
@@ -25,7 +24,7 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)
     status = Column(String(20), nullable=False, default="Aktif")
     keterangan = Column(Text, nullable=False, default="-")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     actions = relationship("ActionLog", back_populates="user")
 
@@ -45,7 +44,7 @@ class Relawan(Base):
     password_hash = Column(String(255), nullable=False)
     status = Column(String(20), nullable=False, default="Aktif")
     keterangan = Column(Text, nullable=False, default="-")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     reports = relationship("Report", back_populates="relawan")
 
@@ -68,8 +67,8 @@ class IncidentCluster(Base):
     summary = Column(Text, nullable=False, default="")
     is_escalated = Column(Boolean, nullable=False, default=False)
     escalation_reason = Column(String(255), nullable=False, default="")
-    first_reported_at = Column(DateTime, default=datetime.utcnow)
-    last_reported_at = Column(DateTime, default=datetime.utcnow)
+    first_reported_at = Column(DateTime, default=utc_now)
+    last_reported_at = Column(DateTime, default=utc_now)
 
     reports = relationship("Report", back_populates="cluster", cascade="all, delete-orphan")
     actions = relationship("ActionLog", back_populates="incident", cascade="all, delete-orphan")
@@ -81,7 +80,7 @@ class Report(Base):
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     code = Column(String(30), unique=True, nullable=False, index=True)
-    reported_at = Column(DateTime, default=datetime.utcnow, index=True)
+    reported_at = Column(DateTime, default=utc_now, index=True)
     source = Column(String(30), nullable=False, default="WhatsApp")  # WhatsApp, Web Relawan, Web Admin
     sender_name = Column(String(100), nullable=False, default="Warga")
     sender_phone = Column(String(30), nullable=False, default="")
@@ -130,7 +129,7 @@ class ActionLog(Base):
     incident_id = Column(Integer, ForeignKey("incident_clusters.id", ondelete="CASCADE"), nullable=True)
     report_id = Column(Integer, ForeignKey("reports.id", ondelete="SET NULL"), nullable=True)
     user_id = Column(String(20), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
-    action_time = Column(DateTime, default=datetime.utcnow)
+    action_time = Column(DateTime, default=utc_now)
     assigned_unit = Column(String(100), nullable=False, default="Tim Reaksi Cepat")
     description = Column(Text, nullable=False)
     status = Column(String(25), nullable=False, default="Berjalan")  # Dijadwalkan, Berjalan, Selesai
@@ -145,7 +144,8 @@ class WhatsAppLog(Base):
     __tablename__ = "whatsapp_logs"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    received_at = Column(DateTime, default=datetime.utcnow, index=True)
+    external_message_id = Column(String(120), unique=True, nullable=True, index=True)
+    received_at = Column(DateTime, default=utc_now, index=True)
     sender_name = Column(String(100), nullable=False, default="Warga")
     sender_phone = Column(String(30), nullable=False, default="")
     message = Column(Text, nullable=False)
@@ -163,7 +163,7 @@ class MediaAnalysis(Base):
     __tablename__ = "media_analyses"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
     original_filename = Column(String(255), nullable=False)
     original_url = Column(String(255), nullable=False)
     processed_url = Column(String(255), nullable=False)

@@ -8,6 +8,65 @@ const SEVERITY_COLORS = {
   Rendah: '#10b981',
 }
 
+function buildPopupElement(pt, color) {
+  const root = document.createElement('div')
+  root.style.minWidth = '210px'
+  root.style.fontFamily = 'Inter, sans-serif'
+
+  const header = document.createElement('div')
+  header.style.display = 'flex'
+  header.style.alignItems = 'center'
+  header.style.justifyContent = 'space-between'
+  header.style.gap = '8px'
+  header.style.marginBottom = '4px'
+
+  const codeEl = document.createElement('span')
+  codeEl.style.fontFamily = 'JetBrains Mono, monospace'
+  codeEl.style.fontSize = '11px'
+  codeEl.style.fontWeight = '700'
+  codeEl.style.color = '#334155'
+  codeEl.textContent = pt.code || ''
+
+  const sevEl = document.createElement('span')
+  sevEl.style.fontSize = '11px'
+  sevEl.style.fontWeight = '600'
+  sevEl.style.padding = '2px 8px'
+  sevEl.style.borderRadius = '999px'
+  sevEl.style.background = `${color}22`
+  sevEl.style.color = color
+  sevEl.textContent = pt.severity || ''
+
+  header.append(codeEl, sevEl)
+
+  const titleEl = document.createElement('div')
+  titleEl.style.fontWeight = '700'
+  titleEl.style.fontSize = '13px'
+  titleEl.style.color = '#0f172a'
+  titleEl.style.marginBottom = '4px'
+  titleEl.textContent = pt.title || ''
+
+  const metaEl = document.createElement('div')
+  metaEl.style.fontSize = '12px'
+  metaEl.style.color = '#475569'
+  metaEl.style.marginBottom = '6px'
+
+  const rows = [
+    ['Kategori:', pt.category || '-'],
+    ['Area:', pt.area_name || '-'],
+    ['Volume:', `${pt.report_count ?? 0} laporan tergabung`],
+    ['Status:', pt.status || '-'],
+  ]
+  rows.forEach(([label, val], idx) => {
+    const strong = document.createElement('strong')
+    strong.textContent = `${label} `
+    metaEl.append(strong, document.createTextNode(String(val)))
+    if (idx < rows.length - 1) metaEl.append(document.createElement('br'))
+  })
+
+  root.append(header, titleEl, metaEl)
+  return root
+}
+
 export default function IncidentMap({ points = [], onSelectIncident }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
@@ -59,22 +118,7 @@ export default function IncidentMap({ points = [], onSelectIncident }) {
         fillOpacity: pt.status === 'Selesai' ? 0.45 : 0.85,
       })
 
-      const popupHtml = `
-        <div style="min-width:210px;font-family:Inter,sans-serif">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
-            <span style="font-family:JetBrains Mono,monospace;font-size:11px;font-weight:700;color:#334155">${pt.code}</span>
-            <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:${color}22;color:${color}">${pt.severity}</span>
-          </div>
-          <div style="font-weight:700;font-size:13px;color:#0f172a;margin-bottom:4px">${pt.title}</div>
-          <div style="font-size:12px;color:#475569;margin-bottom:6px">
-            <strong>Kategori:</strong> ${pt.category}<br/>
-            <strong>Area:</strong> ${pt.area_name}<br/>
-            <strong>Volume:</strong> ${pt.report_count} laporan tergabung<br/>
-            <strong>Status:</strong> ${pt.status}
-          </div>
-        </div>
-      `
-      marker.bindPopup(popupHtml)
+      marker.bindPopup(buildPopupElement(pt, color))
       if (onSelectIncident) {
         marker.on('click', () => onSelectIncident(pt))
       }

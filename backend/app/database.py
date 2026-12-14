@@ -1,6 +1,12 @@
+from datetime import datetime, timezone
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from .config import get_settings
+
+
+def utc_now() -> datetime:
+    """Naive UTC timestamp compatible with SQLite & PostgreSQL without deprecated datetime.utcnow()."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 settings = get_settings()
 
@@ -23,5 +29,8 @@ def get_db():
     db = SessionLocal()
     try:
         yield db
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()

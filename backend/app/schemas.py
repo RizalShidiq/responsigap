@@ -27,6 +27,7 @@ class WhatsAppWebhookRequest(BaseModel):
     name: str = Field(default="Warga", description="Nama kontak WhatsApp")
     message: str = Field(..., min_length=1, description="Isi pesan laporan warga")
     media_url: Optional[str] = None
+    message_id: Optional[str] = Field(default=None, max_length=120, description="ID unik pesan untuk idempotensi")
     simulate: bool = True
 
 

@@ -4,12 +4,13 @@ from sqlalchemy.orm import Session
 from ..auth import create_access_token, get_current_user, verify_password
 from ..database import get_db
 from ..models import Relawan, User
+from ..rate_limit import rate_limit
 from ..schemas import LoginRequest, LoginResponse, UserProfile
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
-@router.post("/login", response_model=LoginResponse)
+@router.post("/login", response_model=LoginResponse, dependencies=[Depends(rate_limit("auth_login", limit=15, window_seconds=60))])
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.username == payload.username, User.status == "Aktif").first()
     if user and verify_password(payload.password, user.password_hash):

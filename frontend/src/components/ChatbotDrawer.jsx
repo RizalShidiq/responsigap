@@ -12,6 +12,7 @@ const DEFAULT_SUGGESTIONS = [
 export default function ChatbotDrawer({ open, onClose }) {
   const [messages, setMessages] = useState([
     {
+      id: 'welcome-msg',
       role: 'assistant',
       text: 'Halo! Saya Asisten Analitik ResponSIGAP. Ajukan pertanyaan dalam bahasa alami tentang tren laporan, perbandingan wilayah, klaster insiden kritis, atau audit hoax.',
       engine: 'hybrid-analytics',
@@ -32,7 +33,7 @@ export default function ChatbotDrawer({ open, onClose }) {
     const q = (questionText || input).trim()
     if (!q || loading) return
 
-    setMessages((prev) => [...prev, { role: 'user', text: q }])
+    setMessages((prev) => [...prev, { id: `user-${Date.now()}-${prev.length}`, role: 'user', text: q }])
     setInput('')
     setLoading(true)
 
@@ -44,6 +45,7 @@ export default function ChatbotDrawer({ open, onClose }) {
       setMessages((prev) => [
         ...prev,
         {
+          id: `bot-${Date.now()}-${prev.length}`,
           role: 'assistant',
           text: res.answer,
           engine: res.engine,
@@ -55,6 +57,7 @@ export default function ChatbotDrawer({ open, onClose }) {
       setMessages((prev) => [
         ...prev,
         {
+          id: `err-${Date.now()}-${prev.length}`,
           role: 'assistant',
           text: `Maaf, terjadi kendala saat menganalisis data: ${err.message}`,
           engine: 'error',
@@ -94,8 +97,8 @@ export default function ChatbotDrawer({ open, onClose }) {
       </div>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
-        {messages.map((m, idx) => (
-          <div key={idx} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+        {messages.map((m) => (
+          <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div
               className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                 m.role === 'user'
@@ -106,16 +109,16 @@ export default function ChatbotDrawer({ open, onClose }) {
               <div className="whitespace-pre-line">{m.text.replace(/\*\*/g, '')}</div>
               {m.highlights?.length > 0 && (
                 <div className="mt-2.5 pt-2 border-t border-slate-100 space-y-1.5">
-                  {m.highlights.map((h, i) => (
-                    <div key={i} className="flex items-center justify-between gap-2 text-xs bg-slate-50 px-2.5 py-1.5 rounded-lg">
+                  {m.highlights.map((h) => (
+                    <div key={`${m.id}-${h.label}-${h.value}`} className="flex items-center justify-between gap-2 text-xs bg-slate-50 px-2.5 py-1.5 rounded-lg">
                       <span className="font-semibold text-slate-800 truncate">{h.label}</span>
-                      <span className="font-mono text-teal-700 font-semibold shrink-0">{h.value}</span>
+                      <span className="font-mono text-teal-800 font-semibold shrink-0">{h.value}</span>
                     </div>
                   ))}
                 </div>
               )}
               {m.role === 'assistant' && m.engine && (
-                <div className="mt-1.5 text-[10px] font-mono text-slate-400">
+                <div className="mt-1.5 text-[10px] font-mono text-slate-600">
                   engine: {m.engine}
                   {m.sqlIntent ? ` · intent: ${m.sqlIntent}` : ''}
                 </div>
@@ -159,13 +162,13 @@ export default function ChatbotDrawer({ open, onClose }) {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Contoh: Bandingkan laporan Garut dan Sukabumi..."
             aria-label="Pertanyaan untuk asisten analitik"
-            className="flex-1 text-sm px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600"
+            className="flex-1 text-sm px-3 py-2 rounded-xl border border-slate-500 focus:border-teal-700"
           />
           <button
             type="submit"
             disabled={loading || !input.trim()}
             aria-label="Kirim pertanyaan"
-            className="p-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white transition-colors cursor-pointer"
+            className="p-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white transition-colors cursor-pointer"
           >
             <Send className="w-4 h-4" />
           </button>

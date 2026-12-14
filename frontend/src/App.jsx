@@ -1,17 +1,22 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { Bot } from 'lucide-react'
 import { useAuth } from './context/AuthContext'
 import Sidebar from './components/Sidebar'
 import ChatbotDrawer from './components/ChatbotDrawer'
 import LoginPage from './pages/LoginPage'
-import DashboardPage from './pages/DashboardPage'
-import IncidentsPage from './pages/IncidentsPage'
-import ReportsPage from './pages/ReportsPage'
-import WhatsAppSimPage from './pages/WhatsAppSimPage'
-import CrowdVisionPage from './pages/CrowdVisionPage'
-import ActionsPage from './pages/ActionsPage'
-import TeamPage from './pages/TeamPage'
+
+const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const IncidentsPage = lazy(() => import('./pages/IncidentsPage'))
+const ReportsPage = lazy(() => import('./pages/ReportsPage'))
+const WhatsAppSimPage = lazy(() => import('./pages/WhatsAppSimPage'))
+const CrowdVisionPage = lazy(() => import('./pages/CrowdVisionPage'))
+const ActionsPage = lazy(() => import('./pages/ActionsPage'))
+const TeamPage = lazy(() => import('./pages/TeamPage'))
+
+function PageFallback() {
+  return <div className="p-8 text-sm text-slate-600">Memuat modul halaman...</div>
+}
 
 function ProtectedShell() {
   const { isAuthenticated } = useAuth()
@@ -26,7 +31,9 @@ function ProtectedShell() {
       <Sidebar onOpenChatbot={() => setChatOpen(true)} />
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
         <div className="max-w-7xl mx-auto">
-          <Outlet />
+          <Suspense fallback={<PageFallback />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
 
@@ -46,6 +53,16 @@ function ProtectedShell() {
   )
 }
 
+const OPERATOR_ROLES = ['Admin', 'Staf', 'Pimpinan']
+
+function RequireRoles({ roles, children }) {
+  const { user } = useAuth()
+  if (!user || !roles.includes(user.role)) {
+    return <Navigate to="/" replace />
+  }
+  return children
+}
+
 export default function App() {
   const { isAuthenticated } = useAuth()
 
@@ -54,12 +71,47 @@ export default function App() {
       <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route element={<ProtectedShell />}>
         <Route path="/" element={<DashboardPage />} />
-        <Route path="/incidents" element={<IncidentsPage />} />
+        <Route
+          path="/incidents"
+          element={
+            <RequireRoles roles={OPERATOR_ROLES}>
+              <IncidentsPage />
+            </RequireRoles>
+          }
+        />
         <Route path="/reports" element={<ReportsPage />} />
-        <Route path="/whatsapp" element={<WhatsAppSimPage />} />
-        <Route path="/crowd-vision" element={<CrowdVisionPage />} />
-        <Route path="/actions" element={<ActionsPage />} />
-        <Route path="/team" element={<TeamPage />} />
+        <Route
+          path="/whatsapp"
+          element={
+            <RequireRoles roles={OPERATOR_ROLES}>
+              <WhatsAppSimPage />
+            </RequireRoles>
+          }
+        />
+        <Route
+          path="/crowd-vision"
+          element={
+            <RequireRoles roles={OPERATOR_ROLES}>
+              <CrowdVisionPage />
+            </RequireRoles>
+          }
+        />
+        <Route
+          path="/actions"
+          element={
+            <RequireRoles roles={OPERATOR_ROLES}>
+              <ActionsPage />
+            </RequireRoles>
+          }
+        />
+        <Route
+          path="/team"
+          element={
+            <RequireRoles roles={OPERATOR_ROLES}>
+              <TeamPage />
+            </RequireRoles>
+          }
+        />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

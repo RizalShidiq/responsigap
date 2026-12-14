@@ -1,33 +1,34 @@
+import logging
 from datetime import datetime
 from typing import Any, Dict
 
 import httpx
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query
 from sqlalchemy.orm import Session
 
-from ..auth import get_current_user
+from ..auth import require_roles, require_webhook_or_operator
 from ..config import get_settings
-from ..database import get_db
+from ..database import get_db, utc_now
 from ..models import Report, WhatsAppLog
+from ..rate_limit import rate_limit
 from ..schemas import WhatsAppWebhookRequest
 from ..services.clustering_service import assign_or_create_cluster
 from ..services.nlp_service import analyze_message_hybrid, build_whatsapp_reply
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/webhook", tags=["WhatsApp Ingestion"])
 settings = get_settings()
 
 
 def _next_report_code(db: Session, dt: datetime) -> str:
     prefix = f"LPR{dt.strftime('%y%m')}"
-    last = db.query(Report.code).filter(Report.code.like(f"{prefix}%")).order_by(Report.code.desc()).first()
-    if last and last[0]:
-        try:
-            seq = int(last[0][-3:]) + 1
-        except ValueError:
-            seq = db.query(Report).count() + 1
-    else:
-        seq = 1
-    return f"{prefix}{seq:03d}"
+    codes = db.query(Report.code).filter(Report.code.like(f"{prefix}%")).all()
+    max_seq = 0
+    for (code,) in codes:
+        suffix = code[len(prefix):] if code and code.startswith(prefix) else ""
+        if suffix.isdigit():
+            max_seq = max(max_seq, int(suffix))
+    return f"{prefix}{max_seq + 1:03d}"
 
 
 async def _send_wa_gateway(phone: str, reply_text: str) -> bool:
@@ -41,24 +42,64 @@ async def _send_wa_gateway(phone: str, reply_text: str) -> bool:
                 data={"target": phone, "message": reply_text},
             )
             return resp.status_code == 200
-    except Exception:
+    except Exception as exc:
+        logger.warning("WhatsApp gateway delivery failed: %s", exc.__class__.__name__)
         return False
 
 
-@router.post("/whatsapp")
-async def ingest_whatsapp_message(payload: WhatsAppWebhookRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
+@router.post("/whatsapp", dependencies=[Depends(rate_limit("wa_webhook", limit=60, window_seconds=60))])
+async def ingest_whatsapp_message(
+    payload: WhatsAppWebhookRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    db: Session = Depends(get_db),
+    _: dict = Depends(require_webhook_or_operator),
+) -> Dict[str, Any]:
     """
-    Ingestion Layer (Proposal Bab 4.2):
-    Menerima webhook WhatsApp (Fonnte/WABA atau Simulator UI) -> Ekstraksi 5W+1H -> Filter Hoax ->
-    Geocoding -> Semantic Clustering -> Auto-Reply.
+    Ingestion Layer:
+    Menerima webhook WhatsApp (Fonnte/WABA atau Simulator UI) -> Idempotency Check -> Ekstraksi 5W+1H ->
+    Filter Hoax -> Geocoding -> Semantic Clustering -> Auto-Reply.
     """
+    ext_msg_id = (payload.message_id or idempotency_key or "").strip() or None
+    if ext_msg_id:
+        existing_log = db.query(WhatsAppLog).filter(WhatsAppLog.external_message_id == ext_msg_id).first()
+        if existing_log:
+            rep = existing_log.report
+            clu = rep.cluster if rep else None
+            return {
+                "wa_log_id": existing_log.id,
+                "status": existing_log.status,
+                "reply": existing_log.ai_reply,
+                "gateway_sent": False,
+                "idempotent_replay": True,
+                "analysis": None,
+                "report": {
+                    "id": rep.id,
+                    "code": rep.code,
+                    "status": rep.status,
+                }
+                if rep
+                else None,
+                "cluster": {
+                    "id": clu.id,
+                    "code": clu.code,
+                    "title": clu.title,
+                    "report_count": clu.report_count,
+                    "severity": clu.severity,
+                    "is_escalated": clu.is_escalated,
+                    "similarity_score": 1.0,
+                    "is_new_cluster": False,
+                }
+                if clu
+                else None,
+            }
+
     analysis = await analyze_message_hybrid(
         message=payload.message,
         sender_name=payload.name,
         sender_phone=payload.sender,
     )
 
-    now = datetime.utcnow()
+    now = utc_now()
     report_obj = None
     cluster_obj = None
     similarity_score = 0.0
@@ -116,6 +157,7 @@ async def ingest_whatsapp_message(payload: WhatsAppWebhookRequest, db: Session =
     )
 
     wa_log = WhatsAppLog(
+        external_message_id=ext_msg_id,
         received_at=now,
         sender_name=payload.name,
         sender_phone=payload.sender,
@@ -139,6 +181,7 @@ async def ingest_whatsapp_message(payload: WhatsAppWebhookRequest, db: Session =
         "status": wa_status,
         "reply": reply_text,
         "gateway_sent": gateway_sent,
+        "idempotent_replay": False,
         "analysis": analysis,
         "report": {
             "id": report_obj.id,
@@ -166,7 +209,7 @@ async def ingest_whatsapp_message(payload: WhatsAppWebhookRequest, db: Session =
 def list_whatsapp_logs(
     limit: int = Query(default=40, ge=1, le=200),
     db: Session = Depends(get_db),
-    _: dict = Depends(get_current_user),
+    _: dict = Depends(require_roles(["Admin", "Staf", "Pimpinan"])),
 ):
     logs = db.query(WhatsAppLog).order_by(WhatsAppLog.received_at.desc(), WhatsAppLog.id.desc()).limit(limit).all()
     return [

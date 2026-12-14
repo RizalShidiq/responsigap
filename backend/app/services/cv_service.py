@@ -109,7 +109,7 @@ def analyze_image_privacy(input_path: Path, filename_stem: str, blur_faces: bool
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     gray_eq = cv2.equalizeHist(gray)
 
-    # 1. Deteksi Wajah (Frontal + Alt2 + Profile)
+    # Deteksi wajah frontal, alt2, dan profil samping
     raw_faces: List[Tuple[int, int, int, int, str]] = []
     for x, y, w, h in _FRONTAL_CASCADE.detectMultiScale(gray_eq, scaleFactor=1.12, minNeighbors=4, minSize=(22, 22)):
         raw_faces.append((int(x), int(y), int(x + w), int(y + h), "Front"))
@@ -120,7 +120,7 @@ def analyze_image_privacy(input_path: Path, filename_stem: str, blur_faces: bool
 
     faces = _nms_boxes(raw_faces, iou_thresh=0.35)
 
-    # 2. Deteksi Orang (HOG Pedestrian Detector)
+    # Deteksi siluet tubuh orang dengan HOG SVM
     rects, weights = _HOG.detectMultiScale(img, winStride=(8, 8), padding=(8, 8), scale=1.06)
     raw_people: List[Tuple[int, int, int, int, str]] = []
     for (x, y, w, h), weight in zip(rects, weights):
@@ -128,7 +128,7 @@ def analyze_image_privacy(input_path: Path, filename_stem: str, blur_faces: bool
             raw_people.append((int(x), int(y), int(x + w), int(y + h), "Person"))
     people = _nms_boxes(raw_people, iou_thresh=0.4)
 
-    # 3. Konsolidasi entitas anonim (tiap wajah yang tidak masuk dalam box orang juga dihitung sebagai Person)
+    # Konsolidasi entitas anonim termasuk wajah tanpa deteksi tubuh
     persons_summary: List[Dict[str, Any]] = []
     faces_blurred = 0
     matched_face_indices = set()

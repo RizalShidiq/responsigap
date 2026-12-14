@@ -1,9 +1,8 @@
-from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session, joinedload
 
-from ..auth import get_current_user, require_roles
-from ..database import get_db
+from ..auth import require_roles
+from ..database import get_db, utc_now
 from ..models import ActionLog, IncidentCluster, Report
 from ..schemas import ActionCreate, ActionUpdate
 
@@ -30,10 +29,19 @@ def _serialize_action(a: ActionLog) -> dict:
 
 @router.get("")
 def list_actions(
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=200, ge=1, le=500),
     db: Session = Depends(get_db),
-    _: dict = Depends(get_current_user),
+    _: dict = Depends(require_roles(["Admin", "Staf", "Pimpinan"])),
 ):
-    actions = db.query(ActionLog).order_by(ActionLog.action_time.desc(), ActionLog.id.desc()).all()
+    actions = (
+        db.query(ActionLog)
+        .options(joinedload(ActionLog.incident), joinedload(ActionLog.report), joinedload(ActionLog.user))
+        .order_by(ActionLog.action_time.desc(), ActionLog.id.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
     return [_serialize_action(a) for a in actions]
 
 
@@ -57,7 +65,7 @@ def create_action(
         incident_id=incident.id if incident else (report.cluster_id if report else None),
         report_id=report.id if report else None,
         user_id=current_user["id"],
-        action_time=datetime.utcnow(),
+        action_time=utc_now(),
         assigned_unit=payload.assigned_unit,
         description=payload.description,
         status=payload.status,
@@ -100,11 +108,19 @@ def update_action(
         if val is not None:
             setattr(action, field, val)
 
-    if action.incident and payload.status == "Selesai":
-        action.incident.status = "Selesai"
-        action.incident.is_escalated = False
-        for r in action.incident.reports:
-            r.status = "Selesai"
+    if action.incident and payload.status is not None:
+        if payload.status == "Selesai":
+            action.incident.status = "Selesai"
+            action.incident.is_escalated = False
+            for r in action.incident.reports:
+                r.status = "Selesai"
+        elif payload.status in ("Berjalan", "Dijadwalkan") and action.incident.status == "Selesai":
+            other_done = any(a.id != action.id and a.status == "Selesai" for a in action.incident.actions)
+            if not other_done:
+                action.incident.status = "Proses"
+                for r in action.incident.reports:
+                    if r.status == "Selesai":
+                        r.status = "Proses"
 
     db.commit()
     db.refresh(action)
