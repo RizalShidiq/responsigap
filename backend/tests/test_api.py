@@ -366,6 +366,17 @@ class ResponSIGAPApiTests(unittest.TestCase):
         )
         self.assertEqual(empty_img.status_code, 400)
 
+    def test_17_relawan_blocked_from_chatbot(self):
+        sugg_res = self.client.get("/api/chatbot/suggestions", headers=self.relawan_headers)
+        self.assertEqual(sugg_res.status_code, 403)
+
+        query_res = self.client.post(
+            "/api/chatbot/query",
+            headers=self.relawan_headers,
+            json={"question": "Tampilkan semua laporan hoax"},
+        )
+        self.assertEqual(query_res.status_code, 403)
+
 
 if __name__ == "__main__":
     unittest.main()

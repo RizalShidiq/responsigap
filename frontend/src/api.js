@@ -24,7 +24,7 @@ export async function apiRequest(path, options = {}) {
         : undefined,
   })
 
-  if (response.status === 401) {
+  if (response.status === 401 && !path.startsWith('/api/auth/login')) {
     localStorage.removeItem('responsigap_token')
     localStorage.removeItem('responsigap_user')
     if (window.location.pathname !== '/login') {

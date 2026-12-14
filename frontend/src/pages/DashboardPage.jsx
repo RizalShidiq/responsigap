@@ -21,16 +21,17 @@ export default function DashboardPage() {
   const [error, setError] = useState('')
 
   async function loadOverview(signal) {
+    const requestSignal = signal instanceof AbortSignal ? signal : undefined
     setLoading(true)
     setError('')
     try {
-      const res = await apiRequest('/api/dashboard/overview', { signal })
+      const res = await apiRequest('/api/dashboard/overview', { signal: requestSignal })
       setData(res)
     } catch (err) {
       if (err.name === 'AbortError') return
       setError(err.message)
     } finally {
-      if (!signal?.aborted) setLoading(false)
+      if (!requestSignal?.aborted) setLoading(false)
     }
   }
 
@@ -61,7 +62,7 @@ export default function DashboardPage() {
         </div>
         <button
           type="button"
-          onClick={loadOverview}
+          onClick={() => loadOverview()}
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer self-start"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />

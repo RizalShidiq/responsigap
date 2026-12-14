@@ -1,17 +1,18 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from ..auth import get_current_user
+from ..auth import require_roles
 from ..database import get_db
 from ..rate_limit import rate_limit
 from ..schemas import ChatbotQueryRequest, ChatbotQueryResponse
 from ..services.chatbot_service import SUGGESTED_QUESTIONS, answer_analytics_question
 
 router = APIRouter(prefix="/api/chatbot", tags=["AI Analytics Chatbot"])
+OPERATOR_ROLES = ["Admin", "Staf", "Pimpinan"]
 
 
 @router.get("/suggestions")
-def get_suggestions(_: dict = Depends(get_current_user)):
+def get_suggestions(_: dict = Depends(require_roles(OPERATOR_ROLES))):
     return {"suggestions": SUGGESTED_QUESTIONS}
 
 
@@ -19,7 +20,7 @@ def get_suggestions(_: dict = Depends(get_current_user)):
 async def query_chatbot(
     payload: ChatbotQueryRequest,
     db: Session = Depends(get_db),
-    _: dict = Depends(get_current_user),
+    _: dict = Depends(require_roles(OPERATOR_ROLES)),
 ):
     result = await answer_analytics_question(db, payload.question)
     return ChatbotQueryResponse(**result)

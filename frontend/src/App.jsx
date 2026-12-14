@@ -18,9 +18,12 @@ function PageFallback() {
   return <div className="p-8 text-sm text-slate-600">Memuat modul halaman...</div>
 }
 
+const OPERATOR_ROLES = ['Admin', 'Staf', 'Pimpinan']
+
 function ProtectedShell() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   const [chatOpen, setChatOpen] = useState(false)
+  const canUseChatbot = OPERATOR_ROLES.includes(user?.role)
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />
@@ -28,7 +31,7 @@ function ProtectedShell() {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50">
-      <Sidebar onOpenChatbot={() => setChatOpen(true)} />
+      <Sidebar onOpenChatbot={canUseChatbot ? () => setChatOpen(true) : undefined} />
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
         <div className="max-w-7xl mx-auto">
           <Suspense fallback={<PageFallback />}>
@@ -37,7 +40,7 @@ function ProtectedShell() {
         </div>
       </main>
 
-      {!chatOpen && (
+      {canUseChatbot && !chatOpen && (
         <button
           type="button"
           onClick={() => setChatOpen(true)}
@@ -48,12 +51,10 @@ function ProtectedShell() {
           Tanya Data AI
         </button>
       )}
-      <ChatbotDrawer open={chatOpen} onClose={() => setChatOpen(false)} />
+      {canUseChatbot && <ChatbotDrawer open={chatOpen} onClose={() => setChatOpen(false)} />}
     </div>
   )
 }
-
-const OPERATOR_ROLES = ['Admin', 'Staf', 'Pimpinan']
 
 function RequireRoles({ roles, children }) {
   const { user } = useAuth()

@@ -62,14 +62,16 @@ export default function Sidebar({ onOpenChatbot }) {
       </nav>
 
       <div className="p-3 border-t border-slate-800 space-y-2">
-        <button
-          type="button"
-          onClick={onOpenChatbot}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-semibold border border-slate-700 transition-colors cursor-pointer"
-        >
-          <Bot className="w-4 h-4" />
-          Tanya Asisten AI
-        </button>
+        {onOpenChatbot && (
+          <button
+            type="button"
+            onClick={onOpenChatbot}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-semibold border border-slate-700 transition-colors cursor-pointer"
+          >
+            <Bot className="w-4 h-4" />
+            Tanya Asisten AI
+          </button>
+        )}
 
         <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800">
           <div className="min-w-0">
