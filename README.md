@@ -17,6 +17,10 @@
 
 Built for **Developerday.id / .idFest 2025** by **Tim Sinergi ISTN**.
 
+🔗 **[Live Demo](https://responsigap.vercel.app)** *(Demo login: `admin` / `admin123`)*
+
+![ResponSIGAP Real-Time Intelligence Dashboard](assets/preview-dashboard.png)
+
 ---
 
 ## Problem & Motivation
@@ -89,6 +93,8 @@ flowchart LR
 ```text
 responsigap/
 ├── .github/workflows/ci.yml         # Automated backend tests, frontend build, & npm audit
+├── assets/
+│   └── preview-dashboard.png        # Command Center dashboard preview screenshot
 ├── backend/
 │   ├── alembic/                     # Versioned Alembic database migrations
 │   ├── alembic.ini

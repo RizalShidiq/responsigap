@@ -17,6 +17,10 @@
 
 Proyek ini dikembangkan untuk **Developerday.id / .idFest 2025** oleh **Tim Sinergi ISTN**.
 
+🔗 **[Demo Langsung Aplikasi](https://responsigap.vercel.app)** *(Akun demo: `admin` / `admin123`)*
+
+![Pratinjau Dasbor Intelijen Real-Time ResponSIGAP](assets/preview-dashboard.png)
+
 ---
 
 ## Mengapa ResponSIGAP Dibangun?
