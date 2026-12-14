@@ -4,6 +4,7 @@
 
 > **Bahasa:** [English](./README.md) | **Bahasa Indonesia**
 
+[![CI](https://github.com/RizalShidiq/responsigap/actions/workflows/ci.yml/badge.svg)](https://github.com/RizalShidiq/responsigap/actions/workflows/ci.yml)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)](https://react.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
@@ -110,12 +111,39 @@ npm run dev
 Akses aplikasi di **`http://localhost:5173`**.
 
 ### Akun Demo Bawaan
-| Peran | Username | Password |
-| :--- | :--- | :--- |
-| **Admin** | `admin` | `admin123` |
-| **Staf** | `staf` | `staf123` |
-| **Pimpinan** | `pimpinan` | `pimpinan123` |
-| **Relawan** | `relawan1` | `relawan123` |
+| Peran | Username | Password | Hak Akses |
+| :--- | :--- | :--- | :--- |
+| **Admin** | `admin` | `admin123` | Akses penuh, CRUD user/relawan, hapus laporan & tindakan |
+| **Staf** | `staf` | `staf123` | Dasbor komando, manajemen klaster, tindakan lapangan, WA & CV |
+| **Pimpinan** | `pimpinan` | `pimpinan123` | Dasbor eksekutif, chatbot analitik AI, pemantauan insiden |
+| **Relawan** | `relawan1` | `relawan123` | Input & pantau laporan 5W+1H pribadi |
+
+---
+
+## Deployment Produksi (Docker + PostgreSQL)
+
+```bash
+cp .env.example .env
+# Isi JWT_SECRET, POSTGRES_PASSWORD, WA_WEBHOOK_SECRET yang kuat, dan APP_ENV=production
+# Opsional: GEMINI_API_KEYS, WA_GATEWAY_TOKEN, dan CLUSTER_TIME_WINDOW_DAYS (mis. 14)
+docker compose up --build -d
+
+# Jalankan migrasi skema database terversi (Alembic)
+docker compose exec backend alembic upgrade head
+```
+* **Frontend (Nginx Non-Root + Security Headers):** `http://localhost:3000`
+* **Backend API & Swagger Docs:** `http://localhost:8000/docs`
+
+---
+
+## Pengujian Otomatis & Keamanan
+
+```bash
+cd backend
+python -m unittest discover -s tests -v
+```
+* **16 Integration Tests Terisolasi:** Menggunakan database SQLite sementara untuk menguji health check DB, autentikasi JWT & revokasi akun nonaktif (`401`), RBAC (`403`), rate limiting (`429`), autentikasi & idempotensi webhook WhatsApp, semantic clustering + *time window*, filter hoax + pembersihan klaster kosong, sinkronisasi buka-ulang tindakan, chatbot analitik, dan auto-blur CV (termasuk penghapusan foto mentah & validasi MIME).
+* **Keamanan & Aksesibilitas:** Hashing PBKDF2-SHA256, rate limiter sliding-window, isolasi static mount hanya di `/uploads/cv_outputs`, popup peta Leaflet berbasis DOM (anti-XSS), container Docker non-root dengan network terisolasi, header keamanan/CSP Nginx (limit upload `16 MB`), kontras warna WCAG AA, serta CI GitHub Actions (`.github/workflows/ci.yml`).
 
 ---
 

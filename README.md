@@ -4,6 +4,7 @@
 
 > **Language:** **English** | [Bahasa Indonesia](./README.id.md)
 
+[![CI](https://github.com/RizalShidiq/responsigap/actions/workflows/ci.yml/badge.svg)](https://github.com/RizalShidiq/responsigap/actions/workflows/ci.yml)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)](https://react.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
@@ -87,33 +88,37 @@ flowchart LR
 
 ```text
 responsigap/
+├── .github/workflows/ci.yml         # Automated backend tests, frontend build, & npm audit
 ├── backend/
+│   ├── alembic/                     # Versioned Alembic database migrations
+│   ├── alembic.ini
 │   ├── app/
-│   │   ├── main.py                  # FastAPI entrypoint, CORS, lifespan auto-seeding
+│   │   ├── main.py                  # FastAPI entrypoint, CORS, deep health check, lifespan seeding
 │   │   ├── config.py                # Environment configuration (Pydantic Settings)
-│   │   ├── database.py              # SQLAlchemy engine (local SQLite / production PostgreSQL)
+│   │   ├── database.py              # SQLAlchemy engine, session rollback, & UTC timestamp helper
 │   │   ├── models.py                # Relational schema (Users, Relawan, Clusters, Reports, Actions, WA, CV)
 │   │   ├── schemas.py               # Pydantic v2 request/response schemas
-│   │   ├── auth.py                  # PBKDF2-SHA256 hashing, JWT issuance, & RBAC dependencies
+│   │   ├── auth.py                  # PBKDF2-SHA256 hashing, JWT active-account verification, & RBAC
+│   │   ├── rate_limit.py            # Sliding-window per-IP rate limiting dependency
 │   │   ├── seed.py                  # Automated seeding & clustering for first boot
 │   │   ├── sample_data.json         # Self-contained anonymized demo dataset
 │   │   ├── routers/                 # REST routes (auth, webhook, dashboard, incidents, reports, actions, chatbot, cv, management)
 │   │   └── services/                # AI & CV services (NLP, Clustering, Geocoding, Chatbot, OpenCV Auto-Blur)
 │   ├── tests/
-│   │   └── test_api.py              # Automated API integration tests (unittest + TestClient)
-│   ├── Dockerfile
+│   │   └── test_api.py              # 16 isolated API integration tests (unittest + TestClient)
+│   ├── Dockerfile                   # Multi-stage non-root image with HEALTHCHECK
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
-│   │   ├── api.js                   # Fetch wrapper with Bearer JWT & 401 session handling
+│   │   ├── api.js                   # Fetch wrapper with Bearer JWT, safe JSON parsing, & 401 handling
 │   │   ├── context/AuthContext.jsx  # Authentication context & token persistence
-│   │   ├── components/              # Sidebar, IncidentMap, AnalyticsCharts, ChatbotDrawer, ModalDialog
-│   │   └── pages/                   # Login, Dashboard, Incidents, Reports, WhatsAppSim, CrowdVision, Actions, Team
-│   ├── Dockerfile
-│   ├── nginx.conf
+│   │   ├── components/              # Sidebar, IncidentMap, AnalyticsCharts, ChatbotDrawer, ModalDialog, ErrorBoundary
+│   │   └── pages/                   # Lazy-loaded Login, Dashboard, Incidents, Reports, WhatsAppSim, CrowdVision, Actions, Team
+│   ├── Dockerfile                   # Unprivileged non-root Nginx image with HEALTHCHECK
+│   ├── nginx.conf                   # Hardened reverse proxy (16MB upload cap, CSP, security headers)
 │   ├── package.json
 │   └── vite.config.js
-├── docker-compose.yml               # Production stack: PostgreSQL 16 + FastAPI + React/Nginx
+├── docker-compose.yml               # Hardened stack: PostgreSQL 16 + FastAPI + Nginx (isolated networks)
 ├── .env.example                     # Environment variable template
 ├── LICENSE
 ├── README.md                        # English documentation (default)
@@ -128,16 +133,16 @@ Interactive Swagger/OpenAPI documentation is automatically served at `http://127
 
 | Method | Endpoint | Description | Access |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Service health, active AI mode, and database backend | Public |
-| `POST` | `/api/auth/login` | User/volunteer login returning a signed JWT | Public |
-| `POST` | `/api/webhook/whatsapp` | WhatsApp ingestion (5W+1H extraction, hoax filter, clustering, auto-reply) | Webhook |
+| `GET` | `/api/health` | Service health, live DB connectivity probe (`SELECT 1`), active AI mode | Public |
+| `POST` | `/api/auth/login` | User/volunteer login returning a signed JWT (rate-limited) | Public |
+| `POST` | `/api/webhook/whatsapp` | Idempotent WhatsApp ingestion (`message_id` / `Idempotency-Key`), 5W+1H extraction, hoax filter, clustering | `X-Webhook-Secret` or Operator JWT |
 | `GET` | `/api/dashboard/overview` | KPIs, escalation alerts, map markers, daily trends, category & area rankings | JWT |
-| `GET/PATCH` | `/api/incidents` | List semantic incident clusters & update status/severity | JWT / Operator |
-| `GET/POST/PUT/DELETE` | `/api/reports` | Manage 5W+1H reports & toggle hoax verification | JWT / RBAC |
-| `GET/POST/PUT/DELETE` | `/api/actions` | Dispatch & track field units linked to incident clusters | JWT / Operator |
-| `POST` | `/api/chatbot/query` | Natural-language analytics query over live incident data | JWT |
-| `POST/GET` | `/api/cv/analyze-image`, `/history` | Anonymous crowd detection, face auto-blur, and CSV export | JWT |
-| `GET/POST/PUT/DELETE` | `/api/users`, `/api/relawan` | Manage operator, leadership, and volunteer accounts | Admin / Operator |
+| `GET/PATCH` | `/api/incidents` | List paginated semantic incident clusters & update status/severity | Operator (`Admin` / `Staf` / `Pimpinan`) |
+| `GET/POST/PUT/DELETE` | `/api/reports` | Manage paginated 5W+1H reports, SQL search, & hoax verification (with cluster recalculation) | JWT / RBAC |
+| `GET/POST/PUT/DELETE` | `/api/actions` | Dispatch & track field units with automatic cluster status sync & reopen support | Operator / Admin |
+| `POST` | `/api/chatbot/query` | Natural-language analytics query over live incident data (rate-limited) | JWT |
+| `POST/GET` | `/api/cv/analyze-image`, `/history` | Chunked-upload anonymous crowd detection, face auto-blur, & CSV export (rate-limited) | Operator (`Admin` / `Staf` / `Pimpinan`) |
+| `GET/POST/PUT/DELETE` | `/api/users`, `/api/relawan` | Manage operator, leadership, and volunteer accounts | Operator (read) / Admin (write) |
 
 ---
 
@@ -193,11 +198,17 @@ Open **`http://localhost:5173`** in your browser.
 
 ```bash
 cp .env.example .env
-# Set a strong JWT_SECRET (and optionally GEMINI_API_KEYS / WA_GATEWAY_TOKEN)
+# Set strong JWT_SECRET, POSTGRES_PASSWORD, WA_WEBHOOK_SECRET, and APP_ENV=production
+# Optionally configure GEMINI_API_KEYS, WA_GATEWAY_TOKEN, and CLUSTER_TIME_WINDOW_DAYS (e.g. 14)
 docker compose up --build -d
+
+# Run versioned database migrations (when managing schema upgrades with Alembic)
+docker compose exec backend alembic upgrade head
 ```
-* **Frontend**: `http://localhost:3000`
-* **Backend API & Docs**: `http://localhost:8000/docs`
+* **Frontend (Unprivileged Nginx + Security Headers)**: `http://localhost:3000`
+* **Backend API & Docs (Non-Root FastAPI)**: `http://localhost:8000/docs`
+
+> Docker Compose isolates PostgreSQL on an internal `backend-net` (bound only to `127.0.0.1:5432`), runs both app containers as non-root with `no-new-privileges:true` and healthchecks, and configures Nginx with `client_max_body_size 16m`, CSP, and security headers.
 
 ---
 
@@ -207,15 +218,16 @@ docker compose up --build -d
 cd backend
 python -m unittest discover -s tests -v
 ```
-The integration suite verifies service health, JWT enforcement (`401`), RBAC enforcement (`403`), dashboard KPIs & redundancy reduction, WhatsApp semantic clustering, hoax filtering, analytics chatbot queries, and the OpenCV privacy auto-blur endpoint.
+The **16 isolated integration tests** run against a disposable temporary SQLite database (leaving local data untouched) and verify live DB health checks, JWT & active-account enforcement (`401`), RBAC enforcement (`403`), sliding-window rate limiting (`429`), webhook secret/JWT auth & idempotency, dashboard KPIs & redundancy reduction, WhatsApp semantic clustering & configurable time-window cutoffs, hoax filtering & empty-cluster cleanup, field-action reopen sync, analytics chatbot queries, and OpenCV privacy auto-blur (including raw upload deletion and MIME/empty-file rejection).
 
 ---
 
 ## Security & Engineering Practices
-* **No Hardcoded Secrets**: All API keys, WhatsApp gateway tokens, and JWT secrets are externalized via environment variables (`.env`).
-* **Authentication & RBAC**: Passwords are stored using **PBKDF2-HMAC-SHA256** (120,000 iterations with random per-user salt), paired with **JWT Bearer** authentication and role-based route guards.
-* **SQL Injection Prevention**: All database operations use parameterized **SQLAlchemy ORM** queries.
-* **Privacy by Design**: The computer vision module avoids biometric facial recognition and applies automatic Gaussian face blurring by default.
+* **No Hardcoded Secrets**: All API keys, database credentials, webhook secrets, and JWT secrets are externalized via `.env`, with a fail-fast startup guard blocking weak default `JWT_SECRET` values when `APP_ENV=production`.
+* **Authentication, Revocation & RBAC**: Passwords use **PBKDF2-HMAC-SHA256** (120,000 iterations with per-user salt), paired with **JWT Bearer** auth that re-verifies active account status against the database, strict backend & frontend role guards, and sliding-window rate limiting.
+* **Webhook & AI Safety**: WhatsApp webhooks enforce `X-Webhook-Secret` (constant-time comparison) or Operator JWT, deduplicate retries via `message_id` / `Idempotency-Key`, and fence untrusted text in XML tags before optional Gemini calls.
+* **True Privacy by Design (CV)**: Raw unblurred uploads are validated in bounded chunks (MIME + 15 MB cap), processed off the async event loop via `run_in_threadpool`, and immediately deleted after Gaussian face blurring; only `/uploads/cv_outputs` is statically served.
+* **Frontend Hardening & Accessibility**: DOM-safe Leaflet popups (zero raw HTML interpolation), React `ErrorBoundary`, route-level `React.lazy` code splitting, `AbortController` effect cleanup, WCAG AA verified color contrast, and visible `:focus-visible` indicators.
 
 ---
 
