@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import List
@@ -5,12 +6,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = BASE_DIR.parent
+IS_VERCEL = bool(os.getenv("VERCEL"))
+UPLOADS_DIR = Path("/tmp/responsigap_uploads") if IS_VERCEL else (BASE_DIR / "uploads")
+DEFAULT_SQLITE_PATH = Path("/tmp/responsigap.db") if IS_VERCEL else (BASE_DIR / "responsigap.db")
 
 
 class Settings(BaseSettings):
     app_name: str = "ResponSIGAP"
     app_env: str = "development"
-    database_url: str = f"sqlite:///{(BASE_DIR / 'responsigap.db').as_posix()}"
+    database_url: str = f"sqlite:///{DEFAULT_SQLITE_PATH.as_posix()}"
 
     jwt_secret: str = "responsigap-dev-secret-change-in-production"
     jwt_algorithm: str = "HS256"
@@ -41,7 +45,14 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> List[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        origins = [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        for env_var in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+            host = os.getenv(env_var, "").strip()
+            if host:
+                origin = host if host.startswith(("http://", "https://")) else f"https://{host}"
+                if origin not in origins:
+                    origins.append(origin)
+        return origins
 
 
 @lru_cache

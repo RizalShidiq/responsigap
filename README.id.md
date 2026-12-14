@@ -134,6 +134,13 @@ docker compose exec backend alembic upgrade head
 * **Frontend (Nginx Non-Root + Security Headers):** `http://localhost:3000`
 * **Backend API & Swagger Docs:** `http://localhost:8000/docs`
 
+### Deployment di Vercel (Multi-Service Project)
+
+Repositori ini menyediakan [`vercel.json`](vercel.json) di root untuk menjalankan `backend` (`FastAPI`, `app.main:app`) dan `frontend` (`Vite` SPA) sebagai satu proyek Vercel Services:
+* **Routing publik:** `/api/(.*)` dan `/uploads/cv_outputs/(.*)` diarahkan ke `backend`; `/(.*)` diarahkan ke `frontend` (dengan fallback SPA di [`frontend/vercel.json`](frontend/vercel.json)).
+* **Uji lokal:** Jalankan `vercel dev` dari direktori root.
+* **Environment variables produksi Vercel:** Isi `DATABASE_URL` (PostgreSQL eksternal), `JWT_SECRET`, `WA_WEBHOOK_SECRET`, dan `APP_ENV=production` (tanpa `DATABASE_URL`, backend otomatis fallback ke `/tmp` yang bersifat sementara).
+
 ---
 
 ## Pengujian Otomatis & Keamanan

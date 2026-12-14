@@ -210,6 +210,13 @@ docker compose exec backend alembic upgrade head
 
 > Docker Compose isolates PostgreSQL on an internal `backend-net` (bound only to `127.0.0.1:5432`), runs both app containers as non-root with `no-new-privileges:true` and healthchecks, and configures Nginx with `client_max_body_size 16m`, CSP, and security headers.
 
+### Deploying on Vercel (Multi-Service Project)
+
+The repository includes a root [`vercel.json`](vercel.json) configuring `backend` (`FastAPI`, `app.main:app`) and `frontend` (`Vite` SPA) as a single Vercel Services project:
+* **Public routing:** `/api/(.*)` and `/uploads/cv_outputs/(.*)` route to `backend`; `/(.*)` routes to `frontend` (with SPA fallback in [`frontend/vercel.json`](frontend/vercel.json)).
+* **Local preview:** Run `vercel dev` from the repository root to serve both services together.
+* **Required Vercel env vars for production:** `DATABASE_URL` (hosted PostgreSQL), `JWT_SECRET`, `WA_WEBHOOK_SECRET`, and `APP_ENV=production`. Without `DATABASE_URL`, the serverless backend falls back to ephemeral `/tmp` storage.
+
 ---
 
 ## Running Automated Tests

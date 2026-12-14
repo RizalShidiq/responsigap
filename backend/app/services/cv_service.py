@@ -6,10 +6,10 @@ from typing import Any, Dict, List, Tuple
 import cv2
 import numpy as np
 
-from ..config import BASE_DIR
+from ..config import UPLOADS_DIR
 
-UPLOAD_INPUT_DIR = BASE_DIR / "uploads" / "cv_inputs"
-UPLOAD_OUTPUT_DIR = BASE_DIR / "uploads" / "cv_outputs"
+UPLOAD_INPUT_DIR = UPLOADS_DIR / "cv_inputs"
+UPLOAD_OUTPUT_DIR = UPLOADS_DIR / "cv_outputs"
 UPLOAD_INPUT_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 

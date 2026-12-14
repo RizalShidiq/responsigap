@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from .config import BASE_DIR, get_settings
+from .config import UPLOADS_DIR, get_settings
 from .database import Base, SessionLocal, engine, get_db
 from .routers import actions, auth, chatbot, cv, dashboard, incidents, management, reports, webhook
 from .seed import seed_initial_data
@@ -51,7 +51,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-cv_outputs_dir = BASE_DIR / "uploads" / "cv_outputs"
+cv_outputs_dir = UPLOADS_DIR / "cv_outputs"
 cv_outputs_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads/cv_outputs", StaticFiles(directory=str(cv_outputs_dir)), name="cv_outputs")
 
